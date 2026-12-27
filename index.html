@@ -448,6 +448,80 @@
   .form-actions .ghost-btn{flex:0 0 auto; height:48px; padding:0 14px;}
   .form-actions .primary-btn{flex:1;}
 
+  /* ---------- invoice (거래명세서) ---------- */
+  .inv-open-btn{
+    width:100%; height:44px; margin-top:10px; border-radius:11px;
+    border:1px solid #3b82f6; background:#16284a; color:#bfdbfe;
+    font-size:14px; font-weight:900; letter-spacing:-.2px;
+    display:flex; align-items:center; justify-content:center; gap:5px;
+  }
+  .inv-open-btn:active{background:#1d3560;}
+  .inv-open-btn + .jc-actions{margin-top:8px;}
+  .invoice-body{padding-bottom:18px;}
+  .inv-notice{
+    background:#3a2a0b; border:1px solid #7c5a12; color:#fcd34d;
+    border-radius:13px; padding:11px 12px; margin-bottom:12px;
+    font-size:12.5px; font-weight:700; line-height:1.5;
+    display:flex; flex-direction:column; gap:8px;
+  }
+  .inv-notice b{color:#fde68a;}
+  .inv-notice-sub{font-size:11.5px; color:#e5c05b; margin-top:3px; font-weight:700;}
+  .inv-notice-btn{
+    height:42px; border-radius:10px; border:1px solid #d97706;
+    background:#f59e0b; color:#111827; font-size:13px; font-weight:900; padding:0 10px;
+  }
+  .inv-card{
+    background:#1a1c20; border:1px solid var(--line); border-radius:14px;
+    padding:12px; margin-bottom:12px;
+  }
+  .inv-field{margin-bottom:10px;}
+  .inv-card .field:last-child{margin-bottom:0;}
+  .inv-input{min-height:44px; padding:8px 10px; font-size:16px;}
+  .inv-mini-label{display:block; font-size:11px; font-weight:800; color:#9ca3af; margin-bottom:4px;}
+  .inv-f2{display:grid; grid-template-columns:1fr 1fr; gap:8px; min-width:0;}
+  .vat-row{display:grid; grid-template-columns:1fr 1fr; gap:6px;}
+  .vat-btn{
+    height:44px; border-radius:11px; border:2px solid var(--line-strong); background:#1f2126;
+    color:#d1d5db; font-size:13px; font-weight:900; padding:0 6px; white-space:nowrap;
+  }
+  .vat-btn.active{background:var(--blue); border-color:var(--blue); color:#fff;}
+  .inv-sec-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin:2px 0 8px;}
+  .inv-add-btn{height:38px; border-color:#3b82f6; color:#93c5fd; background:#16284a;}
+  .inv-row-card{
+    border:1px solid var(--line); border-left:4px solid #3b82f6; border-radius:13px;
+    padding:11px 11px 9px; margin-bottom:10px; background:#18191c;
+  }
+  .inv-row-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:7px;}
+  .inv-row-num{
+    font-size:11.5px; font-weight:900; color:#93c5fd; background:var(--blue-bg);
+    padding:2px 9px; border-radius:999px;
+  }
+  .inv-row-del{
+    height:32px; padding:0 10px; border-radius:8px; border:1px solid #5b2326;
+    background:#2a1617; color:var(--red-soft); font-size:12px; font-weight:800;
+  }
+  .inv-row-calc{
+    margin-top:8px; text-align:right; font-size:12px; font-weight:800; color:#bfdbfe;
+    letter-spacing:-.1px;
+  }
+  .inv-total-bar{
+    display:flex; flex-wrap:wrap; gap:5px 14px; background:#12213c; border:1px solid #254070;
+    border-radius:12px; padding:9px 12px; margin-top:12px;
+    font-size:12.5px; font-weight:800; color:#c7d7f7;
+  }
+  .inv-total-bar b{color:#fff; font-weight:900;}
+  .inv-preview-wrap{
+    margin-top:10px; background:#ffffff; border-radius:12px; overflow:hidden;
+    border:1px solid #94a3b8; box-shadow:0 4px 14px rgba(0,0,0,.35);
+  }
+  .inv-preview-wrap img{display:block; width:100%; height:auto; background:#fff; -webkit-touch-callout:default; user-select:auto; -webkit-user-select:auto;}
+  .inv-foot-btns{display:flex; gap:8px;}
+  .inv-share-btn{flex:1.3; height:50px; font-size:14px; padding:0 8px; white-space:nowrap;}
+  .inv-dl-btn{flex:1; height:50px; font-size:13.5px; padding:0 8px; border-color:#3b82f6; color:#93c5fd; background:#16284a; white-space:nowrap;}
+  .inv-foot-hint{font-size:11px; color:var(--muted); font-weight:700; text-align:center; margin-top:6px; line-height:1.4;}
+  .sup-card{background:#1a1c20; border:1px solid var(--line); border-radius:13px; padding:12px;}
+  .sup-save-btn{width:100%; margin-top:10px;}
+
   /* ---------- settings ---------- */
   .set-sec{margin-bottom:16px;}
   .set-title{font-size:12px; font-weight:900; color:#9ca3af; letter-spacing:.3px; margin-bottom:7px;}
@@ -522,6 +596,9 @@
     .month-title{font-size:19px;}
     .today-btn{padding:0 9px;}
     .row-2{grid-template-columns:1fr;}
+    .inv-f2{grid-template-columns:1fr;}
+    .inv-share-btn{font-size:12.5px;}
+    .inv-dl-btn{font-size:12.5px;}
   }
   @media (prefers-reduced-motion: reduce){
     .grid.cal-snapback{transition:none;}
@@ -553,9 +630,9 @@
 
   <section class="summary" aria-label="이번 달 합계">
     <div class="total-card">
-      <div class="summary-label"><span id="sumLabel">12월 총매출</span> <span class="summary-hint">공사당 1번만 합산</span></div>
+      <div class="summary-label"><span id="sumLabel">12월 총매출</span></div>
       <div class="total-amount" id="sumTotal">0원</div>
-      <div class="total-sub" id="sumTotalSub">공사 0건 · 작업 0일</div>
+      <div class="total-sub" id="sumTotalSub">작업 0일</div>
     </div>
     <div class="summary-grid">
       <div class="mini-card paid">
@@ -1013,7 +1090,7 @@
     var unpaid = none + issued;
     setText('sumLabel', (viewMonth + 1) + '월 총매출');
     setText('sumTotal', fmtWon(total));
-    setText('sumTotalSub', '공사 ' + jobs.length + '건 · 작업 ' + fmtDays(dayCount) + '일');
+    setText('sumTotalSub', '작업 ' + fmtDays(dayCount) + '일');
     setText('sumPaid', fmtWon(paid));
     setText('sumPaidCnt', cPaid + '건');
     setText('sumUnpaid', fmtWon(unpaid));
@@ -1072,15 +1149,32 @@
     if(isHalfCell) return '0.5';
     return String(idx);
   }
+  /* 달력 셀 장비/금액 바: 공사 총액이 아니라 '하루 작업단가'(만원)를 표시한다.
+     - totalDays >= 1: Math.round(amount / totalDays)
+     - 0 < totalDays < 1 (예: 0.5 반나절 단독): 그날 입력 금액(amount) 그대로
+     - amount가 0이면 금액 없이 장비만(장비도 없으면 0) */
+  function cellDailyRate(job){
+    var amt = Number(job && job.amount) || 0;
+    if(amt <= 0) return 0;
+    var td = jobDays(job);
+    if(td >= 1) return Math.round(amt / td);
+    if(td > 0) return amt;
+    return 0;
+  }
   function occHtml(o){
     var job = o.job;
     var st = STATUS_KEYS.indexOf(job.status) >= 0 ? job.status : 'none';
     var showDays = showDaysBadge(job);
     var isHalfCell = !!job.halfDay && o.idx === o.total;
     var daysText = occDaysText(job, o.idx, o.total);
-    var eqText = (job.equip ? job.equip + ' / ' : '') + fmtCellAmount(job.amount);
+    var dailyRate = cellDailyRate(job);
+    var amtText = dailyRate > 0 ? fmtCellAmount(dailyRate) : '';
+    var eqText;
+    if(job.equip) eqText = amtText ? (job.equip + ' / ' + amtText) : job.equip;
+    else eqText = amtText || '0';
     var tip = job.site + ' · ' + STATUS[st].label + ' · 장비 ' + (job.equip || '-') +
-              ' · 공사 총액 ' + fmtWon(job.amount) + ' · 총 ' + fmtDays(jobDays(job)) + '일' +
+              (dailyRate > 0 ? (' · 하루 ' + fmtWon(dailyRate)) : '') +
+              ' · 총 ' + fmtDays(jobDays(job)) + '일' +
               ' · ' + o.idx + '/' + o.total + '칸' + (isHalfCell ? ' (반나절 0.5일)' : '');
     return '<div class="ev st-' + st + '" data-job="' + esc(job.id) + '" title="' + esc(tip) + '">' +
       '<div class="ev-site">' + esc(job.site) + '</div>' +
@@ -1145,17 +1239,41 @@
     }
     sheetCtx = { type: 'day', date: dateStr };
     formState = null;
+    clearInvoiceState();
     renderSheet(true);
   }
   function openSettings(){
     sheetCtx = { type: 'settings' };
     formState = null;
+    clearInvoiceState();
     renderSheet(true);
   }
   function closeSheet(){
     sheetCtx = null;
     formState = null;
+    clearInvoiceState();
     renderSheet(false);
+  }
+  function clearInvoiceState(){
+    invoiceState = null;
+    invLastDataUrl = null;
+    invLastFilename = '';
+    clearTimeout(invPreviewTimer);
+  }
+  function goBackSheet(){
+    if(!sheetCtx) return;
+    if(sheetCtx.type === 'invoice'){
+      var d = invoiceState && invoiceState.fromDay;
+      clearInvoiceState();
+      if(d && isValidYmd(d)){ openDay(d); } else { closeSheet(); }
+      return;
+    }
+    if(sheetCtx.type === 'settings' && sheetCtx.from === 'invoice'){
+      sheetCtx = { type: 'invoice' };
+      renderSheet(true);
+      return;
+    }
+    backFromForm();
   }
   function backFromForm(){
     if(formState && formState.fromDay){
@@ -1185,9 +1303,11 @@
     if(sheetCtx.type === 'day') sheet.innerHTML = daySheetHtml(sheetCtx.date);
     else if(sheetCtx.type === 'form') sheet.innerHTML = formSheetHtml();
     else if(sheetCtx.type === 'settings') sheet.innerHTML = settingsSheetHtml();
+    else if(sheetCtx.type === 'invoice') sheet.innerHTML = invoiceSheetHtml();
 
     var newBody = sheet.querySelector('.sheet-body');
     if(newBody) newBody.scrollTop = resetScroll ? 0 : prevScroll;
+    if(sheetCtx.type === 'invoice') renderInvoicePreview();
   }
 
   /* ---------- day sheet ---------- */
@@ -1277,6 +1397,7 @@
         '<div class="seg-row">' + statusBtns + '</div>' +
         '<div class="jc-hint">' + hint + '</div>' +
       '</div>' +
+      '<button type="button" class="inv-open-btn" data-act="invoice" data-id="' + esc(job.id) + '" data-date="' + esc(dateStr) + '">📄 거래명세서</button>' +
       '<div class="jc-actions">' +
         '<button type="button" class="ghost-btn" data-act="copy-job" data-id="' + esc(job.id) + '" title="이 공사 전체를 마지막 날 다음 날부터 다시 복사">다음날 복사</button>' +
         '<button type="button" class="ghost-btn" data-act="edit-job" data-id="' + esc(job.id) + '" data-date="' + esc(dateStr) + '">수정</button>' +
@@ -1293,6 +1414,7 @@
   }
 
   function openForm(jobId, dateStr, fromDay){
+    clearInvoiceState();
     if(jobId){
       var job = null;
       for(var i = 0; i < state.jobs.length; i++){
@@ -1668,6 +1790,7 @@
 
     return '<div class="sheet-grab"></div>' +
       '<div class="sheet-head">' +
+        (sheetCtx && sheetCtx.from === 'invoice' ? '<button type="button" class="back-btn" data-act="back-sheet" aria-label="뒤로">‹</button>' : '') +
         '<div class="sheet-head-text">' +
           '<div class="sheet-title">설정 · 백업</div>' +
           '<div class="sheet-sub">공사 ' + state.jobs.length + '건 · 총 ' + fmtDays(totalDays) + '일 · 달력 ' + totalCells + '칸 저장됨</div>' +
@@ -1675,6 +1798,32 @@
         '<button type="button" class="close-btn" data-act="close-sheet" aria-label="닫기">✕</button>' +
       '</div>' +
       '<div class="sheet-body settings-body solo">' +
+
+        '<section class="set-sec" id="supplierSec">' +
+          '<div class="set-title">공급자 정보 (거래명세서용)</div>' +
+          '<div class="sup-card">' +
+            '<div class="inv-f2">' +
+              '<div><label class="inv-mini-label" for="sup-shop">상호 (사업자명) *</label>' +
+                '<input class="input inv-input" id="sup-shop" type="text" data-sup="shop" placeholder="예) ○○중기" value="' + esc(supplier.shop) + '" autocomplete="off"></div>' +
+              '<div><label class="inv-mini-label" for="sup-owner">성명 (대표자) *</label>' +
+                '<input class="input inv-input" id="sup-owner" type="text" data-sup="owner" placeholder="대표자 이름" value="' + esc(supplier.owner) + '" autocomplete="off"></div>' +
+            '</div>' +
+            '<div style="margin-top:8px;"><label class="inv-mini-label" for="sup-regNo">사업자등록번호 *</label>' +
+              '<input class="input inv-input" id="sup-regNo" type="text" data-sup="regNo" inputmode="numeric" placeholder="000-00-00000" value="' + esc(supplier.regNo) + '" autocomplete="off"></div>' +
+            '<div style="margin-top:8px;"><label class="inv-mini-label" for="sup-addr">사업장주소 *</label>' +
+              '<input class="input inv-input" id="sup-addr" type="text" data-sup="addr" placeholder="사업장 주소" value="' + esc(supplier.addr) + '" autocomplete="off"></div>' +
+            '<div class="inv-f2" style="margin-top:8px;">' +
+              '<div><label class="inv-mini-label" for="sup-bizType">업태</label>' +
+                '<input class="input inv-input" id="sup-bizType" type="text" data-sup="bizType" placeholder="예) 건설" value="' + esc(supplier.bizType) + '" autocomplete="off"></div>' +
+              '<div><label class="inv-mini-label" for="sup-bizItem">종목</label>' +
+                '<input class="input inv-input" id="sup-bizItem" type="text" data-sup="bizItem" placeholder="예) 건설기계대여" value="' + esc(supplier.bizItem) + '" autocomplete="off"></div>' +
+            '</div>' +
+            '<div style="margin-top:8px;"><label class="inv-mini-label" for="sup-phone">연락처 (선택)</label>' +
+              '<input class="input inv-input" id="sup-phone" type="text" data-sup="phone" inputmode="tel" placeholder="예) 010-0000-0000" value="' + esc(supplier.phone) + '" autocomplete="off"></div>' +
+            '<button type="button" class="primary-btn small sup-save-btn" data-act="supplier-save">' + (sheetCtx && sheetCtx.from === 'invoice' ? '저장하고 거래명세서로' : '공급자 정보 저장') + '</button>' +
+            '<div class="field-note" style="margin-top:8px;">거래명세서 JPG에 인쇄될 내 사업자 정보예요. 이 기기 브라우저에만 저장되고(공사 백업 파일과 별도), 다른 곳으로 보내지 않아요.</div>' +
+          '</div>' +
+        '</section>' +
 
         '<section class="set-sec">' +
           '<div class="set-title">표시 설정</div>' +
@@ -1716,6 +1865,679 @@
           '· 아이폰 [파일] 앱의 미리보기 화면에서는 JavaScript·저장·다운로드가 막힐 수 있어요. 사파리나 HTML 실행이 되는 뷰어 앱에서 열어 주세요.' +
         '</div>' +
 
+      '</div>';
+  }
+
+  /* =========================================================
+     supplier info (거래명세서 공급자 정보 · 별도 localStorage 키)
+     - 공개 저장소에 사업자 정보를 하드코딩하지 않음. 기본값은 모두 빈 문자열.
+     ========================================================= */
+  var SUPPLIER_KEY = 'hyunseo_supplier_v1';
+  var SUPPLIER_FIELDS = ['shop', 'owner', 'regNo', 'addr', 'bizType', 'bizItem', 'phone', 'lastParty'];
+  var SUPPLIER_REQ = [
+    ['shop', '상호'], ['owner', '성명'], ['regNo', '사업자등록번호'],
+    ['addr', '사업장주소'], ['bizType', '업태'], ['bizItem', '종목']
+  ];
+  var supplier = { shop: '', owner: '', regNo: '', addr: '', bizType: '', bizItem: '', phone: '', lastParty: '' };
+
+  function loadSupplier(){
+    try{
+      var raw = localStorage.getItem(SUPPLIER_KEY);
+      if(!raw) return;
+      var s = JSON.parse(raw);
+      if(!s || typeof s !== 'object') return;
+      SUPPLIER_FIELDS.forEach(function(k){
+        if(typeof s[k] === 'string') supplier[k] = s[k].slice(0, 200);
+      });
+    }catch(e){}
+  }
+  function persistSupplier(){
+    if(!storageOK) return;
+    try{ localStorage.setItem(SUPPLIER_KEY, JSON.stringify(supplier)); }catch(e){}
+  }
+  function missingSupplierLabels(){
+    var out = [];
+    for(var i = 0; i < SUPPLIER_REQ.length; i++){
+      if(!String(supplier[SUPPLIER_REQ[i][0]] || '').trim()) out.push(SUPPLIER_REQ[i][1]);
+    }
+    return out;
+  }
+
+  /* =========================================================
+     거래명세서 (JPG) — HTML5 canvas 전용 · 외부 라이브러리 없음
+     ========================================================= */
+  var INV_W = 1240;
+  var INV_PAD = 44;
+  var INV_INNER = INV_W - INV_PAD * 2;
+  var INV_FONT = "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', 'Segoe UI', Roboto, sans-serif";
+  var INV_COL = [128, 250, 122, 108, 132, 168, 112, 132];
+  var INV_HEAD = ['월/일', '품 명', '규격(장비)', '수량(공수)', '단 가', '공급가액', '세 액', '비 고'];
+  var INV_NAVY = '#17337a';
+  var INV_INK = '#0f172a';
+  var INV_SUB = '#475569';
+  var INV_LINE = '#1e3a8a';
+  var INV_LIGHT = '#edf2fc';
+  var INV_LIGHT2 = '#f1f5fd';
+  var invoiceState = null;
+  var invPreviewTimer = null;
+  var invLastDataUrl = null;
+  var invLastFilename = '';
+
+  function findJob(id){
+    for(var i = 0; i < state.jobs.length; i++){
+      if(state.jobs[i].id === id) return state.jobs[i];
+    }
+    return null;
+  }
+  function fmtComma(n){ return Math.round(Number(n) || 0).toLocaleString('ko-KR'); }
+  function fmtQty(v){
+    var n = Number(v);
+    if(!isFinite(n)) return '0';
+    n = Math.round(n * 100) / 100;
+    return String(n);
+  }
+  function invoicePeriodText(job){
+    if(!job || !job.dates || !job.dates.length) return '';
+    var a = parseYmd(job.dates[0]);
+    var b = parseYmd(job.dates[job.dates.length - 1]);
+    function f(d){ return (d.getMonth() + 1) + '/' + d.getDate(); }
+    if(job.dates.length === 1) return f(a);
+    return f(a) + '~' + f(b);
+  }
+  function defaultInvoiceRows(job){
+    var days = jobDays(job);
+    var amount = Math.round(Number(job.amount) || 0);
+    var unit = (days > 0 && amount > 0) ? Math.round(amount / days) : 0;
+    return [{
+      name: job.site || '', spec: job.equip || '', period: invoicePeriodText(job),
+      qty: days, unit: unit, memo: ''
+    }];
+  }
+  function openInvoice(jobId, dateStr){
+    var job = findJob(jobId);
+    if(!job){ toast('공사를 찾을 수 없어요'); return; }
+    invoiceState = {
+      jobId: job.id,
+      fromDay: dateStr || job.dates[job.dates.length - 1] || null,
+      party: supplier.lastParty || '',
+      issueDate: todayStr(),
+      vatIncluded: false,
+      rows: defaultInvoiceRows(job)
+    };
+    invLastDataUrl = null;
+    invLastFilename = '';
+    sheetCtx = { type: 'invoice' };
+    renderSheet(true);
+  }
+  function invoiceModel(){
+    var inc = !!(invoiceState && invoiceState.vatIncluded);
+    var src = (invoiceState && invoiceState.rows) || [];
+    var rows = [];
+    var totSupply = 0, totTax = 0, totQty = 0;
+    for(var i = 0; i < src.length; i++){
+      var r = src[i] || {};
+      var qty = Number(r.qty);
+      if(!isFinite(qty) || qty < 0) qty = 0;
+      var unit = Math.round(Number(r.unit) || 0);
+      var gross = Math.round(qty * unit);
+      var supply, tax;
+      if(inc){ supply = Math.round(gross / 1.1); tax = gross - supply; }
+      else { supply = gross; tax = Math.round(supply * 0.1); }
+      rows.push({
+        period: String(r.period || ''), name: String(r.name || ''), spec: String(r.spec || ''),
+        qty: qty, unit: unit, supply: supply, tax: tax, memo: String(r.memo || '')
+      });
+      totSupply += supply; totTax += tax; totQty += qty;
+    }
+    return { rows: rows, totSupply: totSupply, totTax: totTax, total: totSupply + totTax, totQty: totQty, vatIncluded: inc };
+  }
+  function invoiceSafeNamePart(s){
+    var t = String(s || '').replace(/[\\/:*?"<>|\r\n\t]/g, ' ').replace(/\s+/g, '_').replace(/^_+|_+$/g, '');
+    return t.slice(0, 30) || '현장';
+  }
+  function invoiceFilename(){
+    var site = (invoiceState && invoiceState.rows && invoiceState.rows[0] && invoiceState.rows[0].name) || '';
+    if(!String(site).trim()){
+      var j = invoiceState ? findJob(invoiceState.jobId) : null;
+      site = j ? j.site : '거래처';
+    }
+    var d = (invoiceState && isValidYmd(invoiceState.issueDate)) ? invoiceState.issueDate : todayStr();
+    return '거래명세서_' + invoiceSafeNamePart(site) + '_' + d + '.jpg';
+  }
+  function wonToKorean(n){
+    n = Math.round(Math.abs(Number(n) || 0));
+    if(n === 0) return '영원정';
+    var digits = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+    var posNames = ['', '십', '백', '천'];
+    var bigNames = ['', '만', '억', '조', '경'];
+    var str = String(n);
+    var groups = [];
+    while(str.length > 0){ groups.unshift(str.slice(-4)); str = str.slice(0, -4); }
+    var out = '';
+    for(var g = 0; g < groups.length; g++){
+      var grp = groups[g];
+      var bigIdx = groups.length - 1 - g;
+      var part = '';
+      for(var i = 0; i < grp.length; i++){
+        var d = Number(grp[i]);
+        if(d === 0) continue;
+        var pos = grp.length - 1 - i;
+        part += digits[d] + posNames[pos];
+      }
+      if(part) out += part + (bigNames[bigIdx] || '');
+    }
+    return out + '원정';
+  }
+
+  function invFontSet(ctx, weight, size){
+    ctx.font = weight + ' ' + size + 'px ' + INV_FONT;
+  }
+  function invSplitLines(mctx, text, weight, size, maxWidth, maxLines){
+    text = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    if(!text) return [''];
+    invFontSet(mctx, weight, size);
+    var lines = [];
+    var cur = '';
+    for(var i = 0; i < text.length; i++){
+      var ch = text.charAt(i);
+      var test = cur + ch;
+      if(cur && mctx.measureText(test).width > maxWidth){
+        lines.push(cur);
+        cur = ch;
+      } else {
+        cur = test;
+      }
+    }
+    if(cur) lines.push(cur);
+    if(lines.length > maxLines){
+      lines = lines.slice(0, maxLines);
+      var last = lines[maxLines - 1];
+      while(last.length > 1 && mctx.measureText(last + '…').width > maxWidth) last = last.slice(0, -1);
+      lines[maxLines - 1] = last.replace(/\s+$/, '') + '…';
+    }
+    return lines;
+  }
+  function invFitText(ctx, text, maxWidth){
+    text = String(text == null ? '' : text);
+    if(ctx.measureText(text).width <= maxWidth) return text;
+    var out = text;
+    while(out.length > 1 && ctx.measureText(out + '…').width > maxWidth) out = out.slice(0, -1);
+    return out + '…';
+  }
+  function invSpaced(text){
+    return String(text == null ? '' : text).replace(/\s+/g, '').split('').join(' ');
+  }
+  function invTracked(ctx, text, cx, cy, tracking){
+    var chars = String(text || '').split('');
+    if(!chars.length) return;
+    var widths = chars.map(function(c){ return ctx.measureText(c).width; });
+    var total = 0;
+    for(var i = 0; i < widths.length; i++) total += widths[i];
+    total += tracking * Math.max(0, chars.length - 1);
+    var x = cx - total / 2;
+    var prevAlign = ctx.textAlign;
+    ctx.textAlign = 'left';
+    for(var k = 0; k < chars.length; k++){
+      ctx.fillText(chars[k], x, cy);
+      x += widths[k] + tracking;
+    }
+    ctx.textAlign = prevAlign;
+  }
+  function invHLine(ctx, x1, x2, yy){
+    ctx.strokeStyle = INV_LINE; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x1, yy); ctx.lineTo(x2, yy); ctx.stroke();
+  }
+  function invVLine(ctx, xx, y1, y2){
+    ctx.strokeStyle = INV_LINE; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(xx, y1); ctx.lineTo(xx, y2); ctx.stroke();
+  }
+  function invBox(ctx, x, y, w, h){
+    ctx.strokeStyle = INV_LINE; ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, w, h);
+  }
+  function invFill(ctx, x, y, w, h, color){
+    ctx.fillStyle = color; ctx.fillRect(x, y, w, h);
+  }
+  function invText(ctx, str, x, y, weight, size, color, align){
+    invFontSet(ctx, weight, size);
+    ctx.fillStyle = color;
+    ctx.textAlign = align || 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(str == null ? '' : str), x, y);
+  }
+
+  function buildInvoicePlan(model){
+    var mc = document.createElement('canvas').getContext('2d');
+    var plan = {};
+    invFontSet(mc, 800, 24);
+    plan.partyText = invFitText(mc, invoiceState.party ? (invoiceState.party + ' 귀하') : '귀하', 610 - 36);
+    var idate = parseYmd(invoiceState.issueDate);
+    var validDate = !isNaN(idate.getTime());
+    plan.issueYear = validDate ? idate.getFullYear() : new Date().getFullYear();
+    invFontSet(mc, 700, 21);
+    plan.issueText = invFitText(mc, validDate ? (idate.getFullYear() + '년 ' + (idate.getMonth() + 1) + '월 ' + idate.getDate() + '일') : '', 262 - 20);
+    plan.bandSub = plan.issueYear + '년 (공급가액+세액)';
+
+    plan.addrLines = invSplitLines(mc, supplier.addr, 600, 21, 872 - 32, 2);
+    var supRows = [
+      { type: 'reg', h: 52 },
+      { type: 'name', h: 52 },
+      { type: 'addr', h: Math.max(52, plan.addrLines.length * 28 + 22) },
+      { type: 'biz', h: 52 }
+    ];
+    if(String(supplier.phone || '').trim()) supRows.push({ type: 'phone', h: 52 });
+    plan.supplierRows = supRows;
+    var supH = 0;
+    for(var s = 0; s < supRows.length; s++) supH += supRows[s].h;
+    plan.supplierH = supH;
+
+    var itemRows = [];
+    var rowsH = 0;
+    for(var i = 0; i < model.rows.length; i++){
+      var r = model.rows[i];
+      var nameLines = invSplitLines(mc, r.name, 700, 20, INV_COL[1] - 18, 2);
+      var memoLines = invSplitLines(mc, r.memo, 600, 19, INV_COL[7] - 18, 2);
+      var nLines = Math.max(nameLines.length, memoLines.length, 1);
+      var h = Math.max(62, nLines * 26 + 22);
+      itemRows.push({ nameLines: nameLines, memoLines: memoLines, h: h });
+      rowsH += h;
+    }
+    plan.itemRows = itemRows;
+    plan.tableH = 56 + rowsH + 60;
+
+    var kTextBase = '금액: ' + wonToKorean(model.total);
+    var kSize = 21;
+    while(kSize > 14){
+      invFontSet(mc, 700, kSize);
+      if(mc.measureText(kTextBase).width <= INV_INNER - 8) break;
+      kSize--;
+    }
+    plan.koreanText = kTextBase;
+    plan.koreanSize = kSize;
+
+    var H = INV_PAD;
+    H += 96;
+    H += 58 + 16;
+    H += plan.supplierH + 18;
+    H += 92 + 20;
+    H += plan.tableH + 18;
+    H += 80;
+    H += 10 + 46;
+    H += 30 + 40;
+    plan.H = Math.round(H);
+    return plan;
+  }
+
+  function drawInvoiceCanvas(model){
+    var plan = buildInvoicePlan(model);
+    var W = INV_W, H = plan.H;
+    var canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = INV_NAVY; ctx.lineWidth = 3;
+    ctx.strokeRect(24, 24, W - 48, H - 48);
+
+    var x = INV_PAD, w = INV_INNER, y = INV_PAD;
+
+    // title
+    invFontSet(ctx, 800, 52);
+    ctx.fillStyle = INV_INK;
+    ctx.textBaseline = 'middle';
+    invTracked(ctx, '거래명세서', W / 2, y + 40, 16);
+    invText(ctx, '(공급받는자 보관용)', W / 2, y + 78, 600, 24, INV_SUB);
+    y += 96;
+
+    // recipient / issue date bar
+    var barH = 58;
+    invFill(ctx, x, y, 170, barH, INV_LIGHT);
+    invFill(ctx, x + 780, y, 110, barH, INV_LIGHT);
+    invText(ctx, '공급받는자', x + 85, y + barH / 2, 800, 19, INV_NAVY);
+    invText(ctx, '발행일', x + 835, y + barH / 2, 800, 19, INV_NAVY);
+    invText(ctx, plan.partyText, x + 170 + 18, y + barH / 2, 800, 24, INV_INK, 'left');
+    invText(ctx, plan.issueText, x + 890 + 131, y + barH / 2, 700, 21, INV_INK);
+    invBox(ctx, x, y, w, barH);
+    invVLine(ctx, x + 170, y, y + barH);
+    invVLine(ctx, x + 780, y, y + barH);
+    invVLine(ctx, x + 890, y, y + barH);
+    y += barH + 16;
+
+    // supplier table
+    var sy = y;
+    var supH = plan.supplierH;
+    invFill(ctx, x, sy, 140, supH, INV_LIGHT);
+    invText(ctx, '공급자', x + 70, sy + supH / 2, 800, 26, INV_NAVY);
+    var rx = x + 140, rw = w - 140;
+    var ry = sy;
+    for(var i = 0; i < plan.supplierRows.length; i++){
+      var sr = plan.supplierRows[i];
+      var rh = sr.h;
+      if(sr.type === 'reg'){
+        invFill(ctx, rx, ry, 140, rh, INV_LIGHT);
+        invText(ctx, '등록번호', rx + 70, ry + rh / 2, 800, 19, INV_NAVY);
+        invFontSet(ctx, 700, 22); ctx.fillStyle = INV_INK; ctx.textBaseline = 'middle';
+        invTracked(ctx, invSpaced(supplier.regNo), rx + 140 + (rw - 140) / 2, ry + rh / 2, 4);
+        invVLine(ctx, rx + 140, ry, ry + rh);
+      } else if(sr.type === 'name' || sr.type === 'biz'){
+        var l1 = sr.type === 'name' ? '상호' : '업태';
+        var l2 = sr.type === 'name' ? '성명' : '종목';
+        var v1 = sr.type === 'name' ? supplier.shop : supplier.bizType;
+        var v2 = sr.type === 'name' ? supplier.owner : supplier.bizItem;
+        invFill(ctx, rx, ry, 100, rh, INV_LIGHT);
+        invFill(ctx, rx + 506, ry, 100, rh, INV_LIGHT);
+        invText(ctx, l1, rx + 50, ry + rh / 2, 800, 19, INV_NAVY);
+        invText(ctx, l2, rx + 556, ry + rh / 2, 800, 19, INV_NAVY);
+        invFontSet(ctx, 600, 21);
+        invText(ctx, invFitText(ctx, v1, 406 - 20), rx + 100 + 203, ry + rh / 2, 600, 21, INV_INK);
+        invText(ctx, invFitText(ctx, v2, 406 - 20), rx + 606 + 203, ry + rh / 2, 600, 21, INV_INK);
+        invVLine(ctx, rx + 100, ry, ry + rh);
+        invVLine(ctx, rx + 506, ry, ry + rh);
+        invVLine(ctx, rx + 606, ry, ry + rh);
+      } else if(sr.type === 'addr'){
+        invFill(ctx, rx, ry, 140, rh, INV_LIGHT);
+        invText(ctx, '사업장주소', rx + 70, ry + rh / 2, 800, 19, INV_NAVY);
+        var lines = plan.addrLines;
+        var lineH = 28;
+        var startY = ry + rh / 2 - (lines.length - 1) * lineH / 2;
+        for(var a = 0; a < lines.length; a++){
+          invText(ctx, lines[a], rx + 140 + 16, startY + a * lineH, 600, 21, INV_INK, 'left');
+        }
+        invVLine(ctx, rx + 140, ry, ry + rh);
+      } else if(sr.type === 'phone'){
+        invFill(ctx, rx, ry, 140, rh, INV_LIGHT);
+        invText(ctx, '연락처', rx + 70, ry + rh / 2, 800, 19, INV_NAVY);
+        invFontSet(ctx, 600, 21);
+        invText(ctx, invFitText(ctx, supplier.phone, rw - 140 - 32), rx + 140 + 16, ry + rh / 2, 600, 21, INV_INK, 'left');
+        invVLine(ctx, rx + 140, ry, ry + rh);
+      }
+      ry += rh;
+      if(i < plan.supplierRows.length - 1) invHLine(ctx, rx, x + w, ry);
+    }
+    invBox(ctx, x, sy, w, supH);
+    invVLine(ctx, x + 140, sy, sy + supH);
+    y = sy + supH + 18;
+
+    // total band
+    var tbh = 92;
+    invFill(ctx, x, y, 250, tbh, INV_LIGHT);
+    invText(ctx, '합계금액', x + 125, y + 34, 800, 24, INV_NAVY);
+    invText(ctx, plan.bandSub, x + 125, y + 66, 600, 15, INV_SUB);
+    invText(ctx, fmtComma(model.total) + '원', x + 250 + (w - 250) / 2, y + tbh / 2, 800, 38, INV_INK);
+    invBox(ctx, x, y, w, tbh);
+    invVLine(ctx, x + 250, y, y + tbh);
+    y += tbh + 20;
+
+    // item table
+    var ty = y;
+    invFill(ctx, x, ty, w, 56, INV_NAVY);
+    var hx = x;
+    for(var c = 0; c < INV_HEAD.length; c++){
+      invText(ctx, INV_HEAD[c], hx + INV_COL[c] / 2, ty + 28, 800, 18, '#ffffff');
+      hx += INV_COL[c];
+    }
+    invHLine(ctx, x, x + w, ty + 56);
+    var curY = ty + 56;
+    for(var ri = 0; ri < model.rows.length; ri++){
+      var row = model.rows[ri];
+      var rp = plan.itemRows[ri];
+      var rowH = rp.h;
+      var vx = x;
+      for(var vc = 0; vc < INV_COL.length - 1; vc++){
+        vx += INV_COL[vc];
+        invVLine(ctx, vx, curY, curY + rowH);
+      }
+      var midY = curY + rowH / 2;
+      invFontSet(ctx, 600, 19);
+      invText(ctx, invFitText(ctx, row.period, INV_COL[0] - 14), x + INV_COL[0] / 2, midY, 600, 19, INV_INK);
+      var nameLines = rp.nameLines;
+      var nameLH = 26;
+      var nameStart = midY - (nameLines.length - 1) * nameLH / 2;
+      for(var nl = 0; nl < nameLines.length; nl++){
+        invText(ctx, nameLines[nl], x + INV_COL[0] + INV_COL[1] / 2, nameStart + nl * nameLH, 700, 20, INV_INK);
+      }
+      invFontSet(ctx, 600, 19);
+      invText(ctx, invFitText(ctx, row.spec, INV_COL[2] - 14), x + 128 + 250 + INV_COL[2] / 2, midY, 600, 19, INV_INK);
+      invText(ctx, fmtQty(row.qty), x + 500 + INV_COL[3] / 2, midY, 800, 21, INV_INK);
+      invText(ctx, fmtComma(row.unit), x + 608 + INV_COL[4] - 14, midY, 700, 20, INV_INK, 'right');
+      invText(ctx, fmtComma(row.supply), x + 740 + INV_COL[5] - 14, midY, 800, 20, INV_INK, 'right');
+      invText(ctx, fmtComma(row.tax), x + 908 + INV_COL[6] - 14, midY, 600, 20, INV_INK, 'right');
+      var memoLines = rp.memoLines;
+      var memoStart = midY - (memoLines.length - 1) * nameLH / 2;
+      for(var ml = 0; ml < memoLines.length; ml++){
+        invText(ctx, memoLines[ml], x + 1020 + 12, memoStart + ml * nameLH, 600, 19, INV_INK, 'left');
+      }
+      invHLine(ctx, x, x + w, curY + rowH);
+      curY += rowH;
+    }
+    var fh = 60;
+    invFill(ctx, x, curY, w, fh, INV_LIGHT2);
+    invHLine(ctx, x, x + w, curY);
+    invText(ctx, '합 계', x + 250, curY + fh / 2, 900, 22, INV_NAVY);
+    invText(ctx, fmtQty(model.totQty), x + 500 + INV_COL[3] / 2, curY + fh / 2, 900, 22, INV_INK);
+    invText(ctx, fmtComma(model.totSupply), x + 740 + INV_COL[5] - 14, curY + fh / 2, 900, 22, INV_INK, 'right');
+    invText(ctx, fmtComma(model.totTax), x + 908 + INV_COL[6] - 14, curY + fh / 2, 900, 22, INV_INK, 'right');
+    invVLine(ctx, x + 500, curY, curY + fh);
+    invVLine(ctx, x + 608, curY, curY + fh);
+    invVLine(ctx, x + 740, curY, curY + fh);
+    invVLine(ctx, x + 908, curY, curY + fh);
+    invVLine(ctx, x + 1020, curY, curY + fh);
+    invBox(ctx, x, ty, w, plan.tableH);
+    y = ty + plan.tableH + 18;
+
+    // summary band
+    var sh = 80;
+    invFill(ctx, x, y, 360, sh, INV_LIGHT2);
+    invFill(ctx, x + 360, y, 360, sh, INV_LIGHT2);
+    invFill(ctx, x + 720, y, 432, sh, INV_NAVY);
+    invText(ctx, '공급가액', x + 180, y + 26, 700, 16, '#33507f');
+    invText(ctx, fmtComma(model.totSupply) + '원', x + 180, y + 56, 800, 27, INV_INK);
+    invText(ctx, '세액', x + 540, y + 26, 700, 16, '#33507f');
+    invText(ctx, fmtComma(model.totTax) + '원', x + 540, y + 56, 800, 27, INV_INK);
+    invText(ctx, '합계금액', x + 936, y + 26, 800, 16, '#c7d7f7');
+    invText(ctx, fmtComma(model.total) + '원', x + 936, y + 56, 800, 27, '#ffffff');
+    invBox(ctx, x, y, w, sh);
+    invVLine(ctx, x + 360, y, y + sh);
+    invVLine(ctx, x + 720, y, y + sh);
+    y += sh + 10;
+
+    // korean amount
+    invText(ctx, plan.koreanText, x + 4, y + 23, 700, plan.koreanSize, INV_NAVY, 'left');
+    y += 46;
+
+    // footer note
+    invText(ctx,
+      model.vatIncluded ? '※ 위 금액은 부가세가 포함된 금액입니다.' : '※ 위 금액은 부가세 별도(공급가액의 10%) 기준입니다.',
+      x + 4, y + 15, 600, 16, '#64748b', 'left');
+
+    return canvas;
+  }
+
+  function updateInvoiceComputed(model){
+    for(var i = 0; i < model.rows.length; i++){
+      var el = document.getElementById('invRowCalc' + i);
+      if(el) el.textContent = '공급가액 ' + fmtWon(model.rows[i].supply) + ' · 세액 ' + fmtWon(model.rows[i].tax);
+    }
+    setText('invSumSupply', fmtWon(model.totSupply));
+    setText('invSumTax', fmtWon(model.totTax));
+    setText('invSumTotal', fmtWon(model.total));
+  }
+  function renderInvoicePreview(){
+    if(!invoiceState) return;
+    try{
+      var model = invoiceModel();
+      updateInvoiceComputed(model);
+      var canvas = drawInvoiceCanvas(model);
+      invLastDataUrl = canvas.toDataURL('image/jpeg', 0.95);
+      invLastFilename = invoiceFilename();
+      var img = document.getElementById('invoicePreview');
+      if(img) img.src = invLastDataUrl;
+    }catch(e){
+      invLastDataUrl = null;
+      var img2 = document.getElementById('invoicePreview');
+      if(img2) img2.alt = '미리보기를 만들지 못했어요';
+    }
+  }
+  function scheduleInvoicePreview(){
+    clearTimeout(invPreviewTimer);
+    invPreviewTimer = setTimeout(function(){
+      if(invoiceState && sheetCtx && sheetCtx.type === 'invoice') renderInvoicePreview();
+    }, 90);
+  }
+  function dataURLtoBlob(dataURL){
+    var parts = String(dataURL || '').split(',');
+    if(parts.length < 2) throw new Error('bad data url');
+    var mimeMatch = parts[0].match(/:(.*?);/);
+    var mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+    var bin = atob(parts[1]);
+    var len = bin.length;
+    var arr = new Uint8Array(len);
+    for(var i = 0; i < len; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: mime });
+  }
+  function rememberLastParty(){
+    if(!invoiceState) return;
+    if(supplier.lastParty !== invoiceState.party){
+      supplier.lastParty = String(invoiceState.party || '').slice(0, 120);
+      persistSupplier();
+    }
+  }
+  function shareInvoice(){
+    if(!invoiceState) return;
+    if(!invLastDataUrl){ renderInvoicePreview(); }
+    if(!invLastDataUrl){ toast('미리보기가 아직 만들어지지 않았어요'); return; }
+    rememberLastParty();
+    var name = invoiceFilename();
+    var file = null;
+    try{
+      var blob = dataURLtoBlob(invLastDataUrl);
+      file = new File([blob], name, { type: 'image/jpeg' });
+    }catch(e){ file = null; }
+    if(file && navigator.share && navigator.canShare){
+      var can = false;
+      try{ can = navigator.canShare({ files: [file] }); }catch(e2){ can = false; }
+      if(can){
+        try{
+          navigator.share({ files: [file], title: name }).catch(function(err){
+            if(err && err.name === 'AbortError') return;
+            toast('공유창을 열지 못했어요. JPG 다운로드를 눌러 주세요');
+          });
+          return;
+        }catch(e3){}
+      }
+    }
+    toast('이 브라우저는 파일 공유를 지원하지 않아요. JPG 다운로드를 눌러 주세요');
+  }
+  function downloadInvoice(){
+    if(!invoiceState) return;
+    if(!invLastDataUrl){ renderInvoicePreview(); }
+    if(!invLastDataUrl){ toast('미리보기가 아직 만들어지지 않았어요'); return; }
+    rememberLastParty();
+    try{
+      var blob = dataURLtoBlob(invLastDataUrl);
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = invoiceFilename();
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){ try{ a.remove(); URL.revokeObjectURL(url); }catch(e){} }, 3000);
+      toast('거래명세서 JPG를 저장했어요');
+    }catch(e){
+      toast('다운로드를 시작하지 못했어요. 미리보기를 길게 눌러 저장해 주세요');
+    }
+  }
+
+  function invoiceRowHtml(r, i){
+    var canDel = invoiceState.rows.length > 1;
+    return '<div class="inv-row-card" data-row-index="' + i + '">' +
+      '<div class="inv-row-head">' +
+        '<span class="inv-row-num">품목 ' + (i + 1) + '</span>' +
+        (canDel ? '<button type="button" class="inv-row-del" data-act="inv-del-row" data-ri="' + i + '">삭제</button>' : '') +
+      '</div>' +
+      '<label class="inv-mini-label">품목명 (현장명)</label>' +
+      '<input class="input inv-input" type="text" data-inv="row" data-ri="' + i + '" data-rf="name" placeholder="현장명·품목명" value="' + esc(r.name) + '" autocomplete="off">' +
+      '<div class="inv-f2" style="margin-top:8px;">' +
+        '<div><label class="inv-mini-label">규격 (장비)</label><input class="input inv-input" type="text" data-inv="row" data-ri="' + i + '" data-rf="spec" placeholder="예) 017" value="' + esc(r.spec) + '" autocomplete="off"></div>' +
+        '<div><label class="inv-mini-label">월/일 (기간)</label><input class="input inv-input" type="text" data-inv="row" data-ri="' + i + '" data-rf="period" placeholder="예) 11/15~11/27" value="' + esc(r.period) + '" autocomplete="off"></div>' +
+      '</div>' +
+      '<div class="inv-f2" style="margin-top:8px;">' +
+        '<div><label class="inv-mini-label">공수 (수량)</label><input class="input inv-input" type="text" inputmode="decimal" data-inv="row" data-ri="' + i + '" data-rf="qty" placeholder="0.5" value="' + esc(fmtQty(r.qty)) + '" autocomplete="off"></div>' +
+        '<div><label class="inv-mini-label">단가 (원)</label><input class="input inv-input" type="text" inputmode="numeric" data-inv="row" data-ri="' + i + '" data-rf="unit" placeholder="0" value="' + esc(r.unit ? Number(r.unit).toLocaleString('ko-KR') : '') + '" autocomplete="off"></div>' +
+      '</div>' +
+      '<div style="margin-top:8px;"><label class="inv-mini-label">비고</label><input class="input inv-input" type="text" data-inv="row" data-ri="' + i + '" data-rf="memo" placeholder="선택" value="' + esc(r.memo) + '" autocomplete="off"></div>' +
+      '<div class="inv-row-calc" id="invRowCalc' + i + '"></div>' +
+    '</div>';
+  }
+
+  function invoiceSheetHtml(){
+    if(!invoiceState) return '';
+    var job = findJob(invoiceState.jobId);
+    var missing = missingSupplierLabels();
+    var vatInc = !!invoiceState.vatIncluded;
+    var notice = missing.length
+      ? '<div class="inv-notice">' +
+          '<div><b>📄 거래명세서에 들어갈 공급자 정보가 아직 비어 있어요</b>' +
+            '<div class="inv-notice-sub">비어 있음: ' + esc(missing.join(', ')) + '</div></div>' +
+          '<button type="button" class="inv-notice-btn" data-act="invoice-go-supplier">⚙ 설정에서 공급자 정보를 한 번 저장해 주세요 →</button>' +
+        '</div>'
+      : '';
+    var rowsHtml = invoiceState.rows.map(function(r, i){ return invoiceRowHtml(r, i); }).join('');
+
+    return '<div class="sheet-grab"></div>' +
+      '<div class="sheet-head">' +
+        '<button type="button" class="back-btn" data-act="back-sheet" aria-label="뒤로">‹</button>' +
+        '<div class="sheet-head-text">' +
+          '<div class="sheet-title">거래명세서 발급</div>' +
+          '<div class="sheet-sub">' + esc(job ? job.site : '') + ' · ' + esc(job ? fmtDays(jobDays(job)) : '0') + '공수 자동 채움 — 고치면 미리보기에 바로 반영돼요</div>' +
+        '</div>' +
+        '<button type="button" class="close-btn" data-act="close-sheet" aria-label="닫기">✕</button>' +
+      '</div>' +
+      '<div class="sheet-body invoice-body solo">' +
+        notice +
+        '<div class="inv-card">' +
+          '<div class="inv-f2">' +
+            '<div class="field inv-field">' +
+              '<label class="field-label" for="inv-party">거래처명 <span class="field-hint">귀하 앞에 표시</span></label>' +
+              '<input class="input inv-input" id="inv-party" type="text" data-inv="party" placeholder="예) ○○건설" value="' + esc(invoiceState.party) + '" autocomplete="off">' +
+            '</div>' +
+            '<div class="field inv-field">' +
+              '<label class="field-label" for="inv-issueDate">발행일</label>' +
+              '<input class="input inv-input" id="inv-issueDate" type="date" data-inv="issueDate" value="' + esc(invoiceState.issueDate) + '">' +
+            '</div>' +
+          '</div>' +
+          '<div class="field inv-field" style="margin-bottom:0;">' +
+            '<span class="field-label">부가세 <span class="field-hint">단가 기준</span></span>' +
+            '<div class="vat-row">' +
+              '<button type="button" class="vat-btn' + (!vatInc ? ' active' : '') + '" data-act="inv-vat" data-vat="false">부가세 별도 (+10%)</button>' +
+              '<button type="button" class="vat-btn' + (vatInc ? ' active' : '') + '" data-act="inv-vat" data-vat="true">부가세 포함</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="inv-sec-head">' +
+          '<span class="field-label">품목 · 공수 · 단가</span>' +
+          '<button type="button" class="ghost-btn small inv-add-btn" data-act="inv-add-row">＋ 행 추가</button>' +
+        '</div>' +
+        rowsHtml +
+        '<div class="inv-sec-head" style="margin-top:6px;">' +
+          '<span class="field-label">거래명세서 미리보기 <span class="field-hint">JPG 1240px · 흰색 양식</span></span>' +
+        '</div>' +
+        '<div class="inv-total-bar">' +
+          '<span>공급가액 <b id="invSumSupply">0원</b></span>' +
+          '<span>세액 <b id="invSumTax">0원</b></span>' +
+          '<span>합계 <b id="invSumTotal">0원</b></span>' +
+        '</div>' +
+        '<div class="inv-preview-wrap"><img id="invoicePreview" alt="거래명세서 미리보기"></div>' +
+        '<div class="field-note" style="margin-top:8px;">💡 미리보기 이미지를 <b>길게 눌러</b> ‘사진에 저장’해도 되고, 아래 버튼으로 카톡·사진·파일로 바로 보낼 수 있어요.</div>' +
+      '</div>' +
+      '<div class="sheet-foot">' +
+        '<div class="inv-foot-btns">' +
+          '<button type="button" class="primary-btn inv-share-btn" data-act="inv-share">📤 JPG 공유 / 카톡 전송</button>' +
+          '<button type="button" class="ghost-btn inv-dl-btn" data-act="inv-download">⬇️ JPG 다운로드</button>' +
+        '</div>' +
+        '<div class="inv-foot-hint">공유가 안 되면 JPG 다운로드 → 사진 앱에서 카톡으로 보내기</div>' +
       '</div>';
   }
 
@@ -2096,7 +2918,64 @@
       case 'clear-search': clearSearch(); break;
       case 'add-examples': addExamples(); break;
       case 'close-sheet': closeSheet(); break;
-      case 'back-sheet': backFromForm(); break;
+      case 'back-sheet': goBackSheet(); break;
+      case 'invoice': {
+        var invDate = el.dataset.date || (sheetCtx && sheetCtx.type === 'day' ? sheetCtx.date : null);
+        openInvoice(el.dataset.id, invDate);
+        break;
+      }
+      case 'inv-vat': {
+        if(!invoiceState) break;
+        invoiceState.vatIncluded = el.dataset.vat === 'true';
+        $$('.vat-btn').forEach(function(b){ b.classList.toggle('active', (b.dataset.vat === 'true') === invoiceState.vatIncluded); });
+        renderInvoicePreview();
+        break;
+      }
+      case 'inv-add-row': {
+        if(!invoiceState) break;
+        invoiceState.rows.push({ name: '', spec: '', period: '', qty: 1, unit: 0, memo: '' });
+        renderSheet(false);
+        setTimeout(function(){
+          var cards = $$('.inv-row-card');
+          if(cards.length){
+            try{ cards[cards.length - 1].scrollIntoView({ block: 'nearest' }); }catch(e){}
+          }
+        }, 30);
+        break;
+      }
+      case 'inv-del-row': {
+        if(!invoiceState || invoiceState.rows.length <= 1) break;
+        var delRi = Number(el.dataset.ri);
+        if(delRi >= 0 && delRi < invoiceState.rows.length){
+          invoiceState.rows.splice(delRi, 1);
+          renderSheet(false);
+        }
+        break;
+      }
+      case 'inv-share': shareInvoice(); break;
+      case 'inv-download': downloadInvoice(); break;
+      case 'invoice-go-supplier': {
+        sheetCtx = { type: 'settings', from: 'invoice' };
+        renderSheet(true);
+        setTimeout(function(){
+          var sec = document.getElementById('supplierSec');
+          if(sec && sec.scrollIntoView){ try{ sec.scrollIntoView({ block: 'start' }); }catch(e){ sec.scrollIntoView(); } }
+          var first = document.getElementById('sup-shop');
+          if(first && !String(supplier.shop || '').trim()){
+            try{ first.focus({ preventScroll: true }); }catch(e){ try{ first.focus(); }catch(_){} }
+          }
+        }, 80);
+        break;
+      }
+      case 'supplier-save': {
+        persistSupplier();
+        toast('공급자 정보를 저장했어요');
+        if(sheetCtx && sheetCtx.type === 'settings' && sheetCtx.from === 'invoice'){
+          sheetCtx = { type: 'invoice' };
+          renderSheet(true);
+        }
+        break;
+      }
       case 'day-add': {
         if(sheetCtx && sheetCtx.type === 'day') openForm(null, sheetCtx.date, sheetCtx.date);
         break;
@@ -2369,11 +3248,59 @@
     if(cell){ openDay(cell.dataset.date); return; }
   }
 
+  function handleInvoiceInput(t){
+    if(!invoiceState || !t.dataset) return;
+    var kind = t.dataset.inv;
+    if(kind === 'party'){
+      invoiceState.party = String(t.value || '');
+      scheduleInvoicePreview();
+    } else if(kind === 'issueDate'){
+      if(isValidYmd(t.value)){
+        invoiceState.issueDate = t.value;
+        scheduleInvoicePreview();
+      }
+    } else if(kind === 'row'){
+      var ri = Number(t.dataset.ri);
+      var rf = t.dataset.rf;
+      var row = invoiceState.rows[ri];
+      if(!row || !rf) return;
+      if(rf === 'qty'){
+        var qv = parseFloat(String(t.value || '').replace(',', '.'));
+        if(!isFinite(qv) || qv < 0) qv = 0;
+        if(qv > 9999) qv = 9999;
+        row.qty = qv;
+      } else if(rf === 'unit'){
+        var digits = String(t.value || '').replace(/[^\d]/g, '').slice(0, 12);
+        row.unit = digits ? Number(digits) : 0;
+        var formatted = digits ? Number(digits).toLocaleString('ko-KR') : '';
+        if(t.value !== formatted) t.value = formatted;
+      } else if(rf === 'name' || rf === 'spec' || rf === 'period' || rf === 'memo'){
+        row[rf] = String(t.value || '');
+      } else {
+        return;
+      }
+      scheduleInvoicePreview();
+    }
+  }
+
   function onDocInput(e){
     var t = e.target;
     if(!t || t.nodeType !== 1) return;
 
     if(t.id === 'searchInput'){ onSearchInput(e); return; }
+
+    if(t.dataset && t.dataset.sup){
+      var supKey = t.dataset.sup;
+      if(SUPPLIER_FIELDS.indexOf(supKey) >= 0){
+        supplier[supKey] = String(t.value || '');
+        persistSupplier();
+      }
+      return;
+    }
+    if(invoiceState && t.dataset && t.dataset.inv){
+      handleInvoiceInput(t);
+      return;
+    }
 
     var f = t.dataset ? t.dataset.f : null;
     if(!formState || !f) return;
@@ -2411,6 +3338,40 @@
     }
     if(t.id === 'restoreFile'){ handleRestoreFile(e); return; }
 
+    if(t.dataset && t.dataset.sup){
+      var supKey = t.dataset.sup;
+      if(SUPPLIER_FIELDS.indexOf(supKey) >= 0){
+        supplier[supKey] = String(t.value || '');
+        persistSupplier();
+      }
+      return;
+    }
+    if(invoiceState && t.dataset && t.dataset.inv){
+      var ik = t.dataset.inv;
+      if(ik === 'issueDate'){
+        if(isValidYmd(t.value)){
+          invoiceState.issueDate = t.value;
+          renderInvoicePreview();
+        } else {
+          t.value = invoiceState.issueDate;
+        }
+      } else if(ik === 'party'){
+        rememberLastParty();
+      } else if(ik === 'row'){
+        var ri2 = Number(t.dataset.ri);
+        var rf2 = t.dataset.rf;
+        var row2 = invoiceState.rows[ri2];
+        if(row2 && rf2 === 'qty'){
+          t.value = fmtQty(row2.qty);
+          scheduleInvoicePreview();
+        } else if(row2 && rf2 === 'unit'){
+          t.value = row2.unit ? Number(row2.unit).toLocaleString('ko-KR') : '';
+          scheduleInvoicePreview();
+        }
+      }
+      return;
+    }
+
     var f = t.dataset ? t.dataset.f : null;
     if(!formState || !f) return;
 
@@ -2442,6 +3403,7 @@
 
   function init(){
     loadState();
+    loadSupplier();
     document.addEventListener('click', onDocClick);
     document.addEventListener('input', onDocInput);
     document.addEventListener('change', onDocChange);
