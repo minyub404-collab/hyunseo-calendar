@@ -110,7 +110,7 @@
   }
 
   /* ---------- summary ---------- */
-  .summary{display:grid; gap:8px; margin-top:8px;}
+  .summary{display:grid; gap:8px; margin-top:12px;}
   .total-card{
     background:linear-gradient(135deg,#1d4ed8,#2563eb); color:#fff;
     border-radius:16px; padding:14px 16px;
@@ -628,32 +628,6 @@
     </div>
   </header>
 
-  <section class="summary" aria-label="이번 달 합계">
-    <div class="total-card">
-      <div class="summary-label"><span id="sumLabel">12월 총매출</span></div>
-      <div class="total-amount" id="sumTotal">0원</div>
-      <div class="total-sub" id="sumTotalSub">작업 0일</div>
-    </div>
-    <div class="summary-grid">
-      <div class="mini-card paid">
-        <div class="mini-top"><span class="mini-label"><i class="sw paid"></i>수금완료</span><span class="mini-cnt" id="sumPaidCnt">0건</span></div>
-        <div class="mini-amt" id="sumPaid">0원</div>
-      </div>
-      <div class="mini-card unpaid">
-        <div class="mini-top"><span class="mini-label"><i class="sw unpaid"></i>미수금</span><span class="mini-cnt" id="sumUnpaidCnt">0건</span></div>
-        <div class="mini-amt" id="sumUnpaid">0원</div>
-      </div>
-      <div class="mini-card none">
-        <div class="mini-top"><span class="mini-label"><i class="sw none"></i>미발급</span><span class="mini-cnt" id="sumNoneCnt">0건</span></div>
-        <div class="mini-amt" id="sumNone">0원</div>
-      </div>
-      <div class="mini-card issued">
-        <div class="mini-top"><span class="mini-label"><i class="sw issued"></i>계산서 발급</span><span class="mini-cnt" id="sumIssuedCnt">0건</span></div>
-        <div class="mini-amt" id="sumIssued">0원</div>
-      </div>
-    </div>
-  </section>
-
   <section class="filters" aria-label="검색과 필터">
     <div class="chips" id="statusChips">
       <button type="button" class="chip active" data-act="set-filter" data-status="all">전체</button>
@@ -702,6 +676,32 @@
   <section class="cal-card" aria-label="달력">
     <div class="weekdays"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
     <div class="grid" id="calGrid"></div>
+  </section>
+
+  <section class="summary" aria-label="이번 달 합계">
+    <div class="total-card">
+      <div class="summary-label"><span id="sumLabel">12월 총매출</span></div>
+      <div class="total-amount" id="sumTotal">0원</div>
+      <div class="total-sub" id="sumTotalSub">작업 0일</div>
+    </div>
+    <div class="summary-grid">
+      <div class="mini-card paid">
+        <div class="mini-top"><span class="mini-label"><i class="sw paid"></i>수금완료</span><span class="mini-cnt" id="sumPaidCnt">0건</span></div>
+        <div class="mini-amt" id="sumPaid">0원</div>
+      </div>
+      <div class="mini-card unpaid">
+        <div class="mini-top"><span class="mini-label"><i class="sw unpaid"></i>미수금</span><span class="mini-cnt" id="sumUnpaidCnt">0건</span></div>
+        <div class="mini-amt" id="sumUnpaid">0원</div>
+      </div>
+      <div class="mini-card none">
+        <div class="mini-top"><span class="mini-label"><i class="sw none"></i>미발급</span><span class="mini-cnt" id="sumNoneCnt">0건</span></div>
+        <div class="mini-amt" id="sumNone">0원</div>
+      </div>
+      <div class="mini-card issued">
+        <div class="mini-top"><span class="mini-label"><i class="sw issued"></i>계산서 발급</span><span class="mini-cnt" id="sumIssuedCnt">0건</span></div>
+        <div class="mini-amt" id="sumIssued">0원</div>
+      </div>
+    </div>
   </section>
 
   <div class="footer-note">데이터는 이 기기의 브라우저에만 저장돼요 · ⚙ 설정에서 JSON 백업 / CSV 내보내기</div>
