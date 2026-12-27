@@ -1910,7 +1910,7 @@
   var INV_PAD = 44;
   var INV_INNER = INV_W - INV_PAD * 2;
   var INV_FONT = "-apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', 'Segoe UI', Roboto, sans-serif";
-  var INV_COL = [128, 250, 122, 108, 132, 168, 112, 132];
+  var INV_COL = [128, 236, 104, 96, 142, 184, 136, 126];
   var INV_HEAD = ['월/일', '품 명', '규격(장비)', '수량(공수)', '단 가', '공급가액', '세 액', '비 고'];
   var INV_NAVY = '#17337a';
   var INV_INK = '#0f172a';
@@ -2268,13 +2268,16 @@
     invVLine(ctx, x + 250, y, y + tbh);
     y += tbh + 20;
 
-    // item table
+    // item table (column boundaries derived from INV_COL)
     var ty = y;
+    var B = [0];
+    for(var bc = 0; bc < INV_COL.length; bc++) B.push(B[bc] + INV_COL[bc]);
     invFill(ctx, x, ty, w, 56, INV_NAVY);
-    var hx = x;
     for(var c = 0; c < INV_HEAD.length; c++){
-      invText(ctx, INV_HEAD[c], hx + INV_COL[c] / 2, ty + 28, 800, 18, '#ffffff');
-      hx += INV_COL[c];
+      var hs = 18;
+      invFontSet(ctx, 800, hs);
+      while(hs > 12 && ctx.measureText(INV_HEAD[c]).width > INV_COL[c] - 8){ hs--; invFontSet(ctx, 800, hs); }
+      invText(ctx, invFitText(ctx, INV_HEAD[c], INV_COL[c] - 8), x + B[c] + INV_COL[c] / 2, ty + 28, 800, hs, '#ffffff');
     }
     invHLine(ctx, x, x + w, ty + 56);
     var curY = ty + 56;
@@ -2282,30 +2285,31 @@
       var row = model.rows[ri];
       var rp = plan.itemRows[ri];
       var rowH = rp.h;
-      var vx = x;
-      for(var vc = 0; vc < INV_COL.length - 1; vc++){
-        vx += INV_COL[vc];
-        invVLine(ctx, vx, curY, curY + rowH);
+      for(var vc = 1; vc < INV_COL.length; vc++){
+        invVLine(ctx, x + B[vc], curY, curY + rowH);
       }
       var midY = curY + rowH / 2;
       invFontSet(ctx, 600, 19);
-      invText(ctx, invFitText(ctx, row.period, INV_COL[0] - 14), x + INV_COL[0] / 2, midY, 600, 19, INV_INK);
+      invText(ctx, invFitText(ctx, row.period, INV_COL[0] - 14), x + B[0] + INV_COL[0] / 2, midY, 600, 19, INV_INK);
       var nameLines = rp.nameLines;
       var nameLH = 26;
       var nameStart = midY - (nameLines.length - 1) * nameLH / 2;
       for(var nl = 0; nl < nameLines.length; nl++){
-        invText(ctx, nameLines[nl], x + INV_COL[0] + INV_COL[1] / 2, nameStart + nl * nameLH, 700, 20, INV_INK);
+        invText(ctx, nameLines[nl], x + B[1] + INV_COL[1] / 2, nameStart + nl * nameLH, 700, 20, INV_INK);
       }
       invFontSet(ctx, 600, 19);
-      invText(ctx, invFitText(ctx, row.spec, INV_COL[2] - 14), x + 128 + 250 + INV_COL[2] / 2, midY, 600, 19, INV_INK);
-      invText(ctx, fmtQty(row.qty), x + 500 + INV_COL[3] / 2, midY, 800, 21, INV_INK);
-      invText(ctx, fmtComma(row.unit), x + 608 + INV_COL[4] - 14, midY, 700, 20, INV_INK, 'right');
-      invText(ctx, fmtComma(row.supply), x + 740 + INV_COL[5] - 14, midY, 800, 20, INV_INK, 'right');
-      invText(ctx, fmtComma(row.tax), x + 908 + INV_COL[6] - 14, midY, 600, 20, INV_INK, 'right');
+      invText(ctx, invFitText(ctx, row.spec, INV_COL[2] - 14), x + B[2] + INV_COL[2] / 2, midY, 600, 19, INV_INK);
+      invText(ctx, fmtQty(row.qty), x + B[3] + INV_COL[3] / 2, midY, 800, 21, INV_INK);
+      invFontSet(ctx, 700, 20);
+      invText(ctx, invFitText(ctx, fmtComma(row.unit), INV_COL[4] - 24), x + B[5] - 12, midY, 700, 20, INV_INK, 'right');
+      invFontSet(ctx, 800, 20);
+      invText(ctx, invFitText(ctx, fmtComma(row.supply), INV_COL[5] - 24), x + B[6] - 12, midY, 800, 20, INV_INK, 'right');
+      invFontSet(ctx, 600, 20);
+      invText(ctx, invFitText(ctx, fmtComma(row.tax), INV_COL[6] - 24), x + B[7] - 12, midY, 600, 20, INV_INK, 'right');
       var memoLines = rp.memoLines;
       var memoStart = midY - (memoLines.length - 1) * nameLH / 2;
       for(var ml = 0; ml < memoLines.length; ml++){
-        invText(ctx, memoLines[ml], x + 1020 + 12, memoStart + ml * nameLH, 600, 19, INV_INK, 'left');
+        invText(ctx, memoLines[ml], x + B[7] + 12, memoStart + ml * nameLH, 600, 19, INV_INK, 'left');
       }
       invHLine(ctx, x, x + w, curY + rowH);
       curY += rowH;
@@ -2313,15 +2317,16 @@
     var fh = 60;
     invFill(ctx, x, curY, w, fh, INV_LIGHT2);
     invHLine(ctx, x, x + w, curY);
-    invText(ctx, '합 계', x + 250, curY + fh / 2, 900, 22, INV_NAVY);
-    invText(ctx, fmtQty(model.totQty), x + 500 + INV_COL[3] / 2, curY + fh / 2, 900, 22, INV_INK);
-    invText(ctx, fmtComma(model.totSupply), x + 740 + INV_COL[5] - 14, curY + fh / 2, 900, 22, INV_INK, 'right');
-    invText(ctx, fmtComma(model.totTax), x + 908 + INV_COL[6] - 14, curY + fh / 2, 900, 22, INV_INK, 'right');
-    invVLine(ctx, x + 500, curY, curY + fh);
-    invVLine(ctx, x + 608, curY, curY + fh);
-    invVLine(ctx, x + 740, curY, curY + fh);
-    invVLine(ctx, x + 908, curY, curY + fh);
-    invVLine(ctx, x + 1020, curY, curY + fh);
+    invText(ctx, '합 계', x + (B[0] + B[3]) / 2, curY + fh / 2, 900, 22, INV_NAVY);
+    invText(ctx, fmtQty(model.totQty), x + B[3] + INV_COL[3] / 2, curY + fh / 2, 900, 21, INV_INK);
+    invFontSet(ctx, 900, 21);
+    invText(ctx, invFitText(ctx, fmtComma(model.totSupply), INV_COL[5] - 24), x + B[6] - 12, curY + fh / 2, 900, 21, INV_INK, 'right');
+    invText(ctx, invFitText(ctx, fmtComma(model.totTax), INV_COL[6] - 24), x + B[7] - 12, curY + fh / 2, 900, 21, INV_INK, 'right');
+    invVLine(ctx, x + B[3], curY, curY + fh);
+    invVLine(ctx, x + B[4], curY, curY + fh);
+    invVLine(ctx, x + B[5], curY, curY + fh);
+    invVLine(ctx, x + B[6], curY, curY + fh);
+    invVLine(ctx, x + B[7], curY, curY + fh);
     invBox(ctx, x, ty, w, plan.tableH);
     y = ty + plan.tableH + 18;
 
