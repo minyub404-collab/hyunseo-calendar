@@ -1,0 +1,2264 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="현서중기">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="format-detection" content="telephone=no">
+<title>현서중기 달력 장부</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Crect x='14' y='18' width='36' height='32' rx='5' fill='white'/%3E%3Crect x='14' y='18' width='36' height='9' rx='5' fill='%23bfdbfe'/%3E%3Crect x='21' y='32' width='8' height='6' rx='2' fill='%232563eb'/%3E%3Crect x='35' y='32' width='8' height='6' rx='2' fill='%232563eb'/%3E%3Crect x='21' y='41' width='8' height='5' rx='2' fill='%2393c5fd'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#f3f4f6;
+    --card:#ffffff;
+    --text:#111827;
+    --muted:#6b7280;
+    --line:#e5e7eb;
+    --blue:#2563eb;
+    --blue-bg:#dbeafe;
+    --green:#16a34a;
+    --green-bg:#dcfce7;
+    --red:#dc2626;
+    --red-bg:#fee2e2;
+    --black:#111827;
+    --yellow-bg:#fef3c7;
+    --yellow-text:#b45309;
+    --orange:#d97706;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  [hidden]{display:none !important;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Segoe UI", Roboto, sans-serif;
+    font-size:15px;
+    line-height:1.4;
+    touch-action:manipulation;
+  }
+  body.modal-open{overflow:hidden;}
+  button, input, textarea{font-family:inherit;}
+  button{cursor:pointer;}
+  button:disabled{opacity:.45; cursor:default;}
+  .app{max-width:860px; margin:0 auto; padding:0 12px calc(28px + env(safe-area-inset-bottom));}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:30;
+    display:flex; align-items:center; justify-content:space-between; gap:8px;
+    padding:8px 0 6px;
+    background:rgba(243,244,246,.94);
+    -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  }
+  .brand{display:flex; align-items:center; gap:9px; min-width:0;}
+  .brand-logo{
+    width:38px; height:38px; border-radius:11px; flex:0 0 auto;
+    background:var(--blue); color:#fff; font-weight:900; font-size:18px;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 3px 8px rgba(37,99,235,.3);
+  }
+  .brand-name{font-size:16px; font-weight:900; color:var(--text); letter-spacing:-.3px; line-height:1.15;}
+  .brand-sub{font-size:10.5px; color:var(--muted); font-weight:700;}
+  .top-actions{display:flex; gap:6px; flex:0 0 auto;}
+  .top-btn{
+    height:40px; padding:0 12px; border-radius:11px; border:1px solid #d1d5db;
+    background:#fff; font-size:13px; font-weight:800; color:#374151;
+    display:inline-flex; align-items:center; justify-content:center; gap:4px;
+  }
+  .top-btn.primary{background:var(--blue); border-color:var(--blue); color:#fff; box-shadow:0 3px 8px rgba(37,99,235,.25);}
+  .top-btn.icon{width:40px; padding:0; font-size:17px;}
+
+  .warn-banner{
+    background:#fef3c7; color:#92400e; font-size:12px; font-weight:700;
+    border-radius:12px; padding:9px 12px; margin:8px 0 4px; line-height:1.5;
+  }
+
+  /* ---------- month nav ---------- */
+  .month-card{
+    background:var(--card); border-radius:16px; border:1px solid var(--line);
+    padding:8px 10px; display:flex; align-items:center; gap:6px; margin-top:2px;
+  }
+  .nav-btn{
+    width:42px; height:42px; border-radius:12px; border:none; flex:0 0 auto;
+    background:#f3f4f6; color:var(--text); font-size:24px; font-weight:700;
+    display:flex; align-items:center; justify-content:center; line-height:1; padding:0 0 3px;
+  }
+  .nav-btn:active{background:#e5e7eb;}
+  .month-title-wrap{flex:1; display:flex; align-items:center; justify-content:center; gap:6px; min-width:0;}
+  .month-title{font-size:22px; font-weight:900; letter-spacing:-.6px; white-space:nowrap;}
+  .month-tag{font-size:10.5px; font-weight:800; background:var(--blue-bg); color:#1d4ed8; padding:2px 6px; border-radius:999px; white-space:nowrap;}
+  .today-btn{
+    height:42px; padding:0 12px; border-radius:12px; flex:0 0 auto;
+    border:1.5px solid var(--blue); background:#fff; color:var(--blue);
+    font-size:13px; font-weight:800;
+  }
+
+  /* ---------- summary ---------- */
+  .summary{display:grid; gap:8px; margin-top:8px;}
+  .total-card{
+    background:linear-gradient(135deg,#1d4ed8,#2563eb); color:#fff;
+    border-radius:16px; padding:14px 16px;
+    box-shadow:0 6px 16px rgba(37,99,235,.22);
+  }
+  .summary-label{font-size:12px; opacity:.9; font-weight:700;}
+  .summary-hint{font-size:10px; opacity:.8; font-weight:600; margin-left:4px;}
+  .total-amount{font-size:28px; font-weight:800; letter-spacing:-.6px; margin-top:2px; line-height:1.2;}
+  .total-sub{font-size:12px; opacity:.88; margin-top:3px; font-weight:600;}
+  .summary-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .mini-card{
+    background:var(--card); border-radius:14px; padding:10px 12px;
+    border:1px solid var(--line); border-left:4px solid #9ca3af;
+    display:flex; flex-direction:column; gap:2px; min-width:0;
+  }
+  .mini-top{display:flex; justify-content:space-between; align-items:center; gap:4px;}
+  .mini-label{font-size:11.5px; color:var(--muted); font-weight:700; display:flex; align-items:center; gap:5px; white-space:nowrap;}
+  .mini-cnt{font-size:11px; color:#9ca3af; font-weight:700; white-space:nowrap;}
+  .mini-amt{font-size:17px; font-weight:800; letter-spacing:-.4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .mini-card.paid{border-left-color:var(--red);} .mini-card.paid .mini-amt{color:var(--red);}
+  .mini-card.unpaid{border-left-color:var(--orange);} .mini-card.unpaid .mini-amt{color:#b45309;}
+  .mini-card.none{border-left-color:var(--black);} .mini-card.none .mini-amt{color:var(--black);}
+  .mini-card.issued{border-left-color:var(--green);} .mini-card.issued .mini-amt{color:var(--green);}
+
+  .sw{width:9px; height:9px; border-radius:50%; display:inline-block; flex:0 0 auto;}
+  .sw.blue{background:var(--blue);} .sw.none{background:var(--black);}
+  .sw.issued{background:var(--green);} .sw.paid{background:var(--red);}
+  .sw.yellow{background:#eab308;} .sw.unpaid{background:var(--orange);}
+
+  /* ---------- filters ---------- */
+  .filters{margin-top:10px; display:flex; flex-direction:column; gap:8px;}
+  .chips{display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{
+    flex:0 0 auto; display:inline-flex; align-items:center; gap:5px;
+    height:40px; padding:0 13px; border-radius:999px; border:1px solid var(--line);
+    background:#fff; font-size:13px; font-weight:800; color:#4b5563;
+  }
+  .chip.active{background:var(--black); color:#fff; border-color:var(--black);}
+  .chip.active .sw{box-shadow:0 0 0 1.5px #fff;}
+  .search-box{position:relative; display:flex; align-items:center;}
+  .search-box input{
+    width:100%; height:46px; border-radius:12px; border:1px solid var(--line);
+    background:#fff; padding:0 42px 0 36px; font-size:16px; font-weight:600; color:var(--text); outline:none;
+  }
+  .search-box input:focus{border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.15);}
+  .search-box input::-webkit-search-cancel-button{display:none;}
+  .search-ico{position:absolute; left:12px; font-size:14px; opacity:.55; pointer-events:none;}
+  .search-clear{
+    position:absolute; right:6px; width:34px; height:34px; border-radius:50%;
+    border:none; background:#f3f4f6; color:#6b7280; font-size:13px; font-weight:700;
+  }
+  .legend{display:flex; flex-wrap:wrap; gap:4px 10px; font-size:11px; color:var(--muted); font-weight:700; padding:0 2px;}
+  .legend span{display:inline-flex; align-items:center; gap:4px; white-space:nowrap;}
+
+  .result-banner{
+    position:relative; margin-top:10px; background:#eff6ff; border:1px solid #bfdbfe;
+    border-radius:14px; padding:10px 80px 10px 12px; font-size:13px; color:#1e3a8a; line-height:1.45;
+  }
+  .rb-main b{font-weight:800;}
+  .rb-sub{font-size:12px; color:#3b82f6; margin-top:2px; font-weight:600;}
+  .rb-reset{
+    position:absolute; right:10px; top:50%; transform:translateY(-50%);
+    height:34px; padding:0 10px; border-radius:9px; border:1px solid #93c5fd;
+    background:#fff; color:#1d4ed8; font-size:12px; font-weight:800;
+  }
+
+  /* ---------- empty state ---------- */
+  .empty-card{
+    margin-top:10px; background:#fff; border:1.5px dashed #cbd5e1; border-radius:16px;
+    padding:16px 14px; text-align:center;
+  }
+  .empty-title{font-size:16px; font-weight:900; color:var(--text);}
+  .empty-desc{font-size:12.5px; color:var(--muted); line-height:1.6; margin-top:5px; font-weight:600;}
+  .empty-desc b{color:#374151;}
+  .empty-btns{display:flex; justify-content:center; gap:8px; margin-top:12px; flex-wrap:wrap;}
+
+  /* ---------- calendar ---------- */
+  .cal-card{
+    margin-top:10px; background:#fff; border-radius:16px; border:1px solid var(--line);
+    overflow:hidden; box-shadow:0 1px 4px rgba(15,23,42,.05);
+  }
+  .weekdays{display:grid; grid-template-columns:repeat(7,1fr); background:#f9fafb; border-bottom:1px solid var(--line);}
+  .weekdays span{text-align:center; padding:8px 0; font-size:12px; font-weight:800; color:var(--muted);}
+  .weekdays span:first-child{color:var(--red);}
+  .weekdays span:last-child{color:var(--blue);}
+  .grid{display:grid; grid-template-columns:repeat(7, minmax(0, 1fr));}
+  .cell{
+    min-height:88px; min-width:0; padding:4px 3px 5px;
+    border-right:1px solid var(--line); border-bottom:1px solid var(--line);
+    background:#fff; cursor:pointer; outline:none; transition:background .12s;
+  }
+  .cell:nth-child(7n){border-right:none;}
+  .cell:active{background:#f1f5f9;}
+  .cell:focus-visible{box-shadow:inset 0 0 0 2px var(--blue);}
+  .cell.other{background:#fafafa;}
+  .cell.other .evs{opacity:.5;}
+  .cell-top{display:flex; align-items:center; justify-content:space-between; margin-bottom:2px;}
+  .dnum{
+    display:inline-flex; width:22px; height:22px; align-items:center; justify-content:center;
+    font-size:12px; font-weight:800; color:#374151; border-radius:50%;
+  }
+  .cell.sun .dnum{color:var(--red);}
+  .cell.sat .dnum{color:var(--blue);}
+  .cell.today .dnum{background:var(--blue); color:#fff !important;}
+  .cell.other .dnum{opacity:.55;}
+  .evs{display:flex; flex-direction:column; gap:2px;}
+  .ev{
+    border-radius:5px; padding:2px 3px; line-height:1.18;
+    font-size:10px; overflow:hidden; min-width:0;
+  }
+  .ev.st-none{background:#f3f4f6; color:var(--black);}
+  .ev.st-issued{background:var(--green-bg); color:var(--green);}
+  .ev.st-paid{background:var(--red-bg); color:var(--red);}
+  .ev-site{
+    font-size:10px; font-weight:800; color:var(--blue);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .ev-meta{display:flex; align-items:center; gap:2px; flex-wrap:wrap; margin-top:1px;}
+  .ev-days{
+    background:var(--yellow-bg); color:var(--yellow-text);
+    font-weight:900; font-size:9px; padding:0 3px; border-radius:4px;
+    line-height:1.55; white-space:nowrap;
+  }
+  .ev-days.half{
+    background:#fde68a; color:#92400e; font-size:10px; padding:0 4px;
+    box-shadow:inset 0 0 0 1px #f59e0b;
+  }
+  .ev-equip{font-weight:800; white-space:nowrap;}
+  .ev-amt{font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:1px;}
+  .ev-more{font-size:9.5px; color:var(--muted); font-weight:800; padding-left:2px;}
+
+  .footer-note{text-align:center; font-size:11px; color:#9ca3af; font-weight:600; margin-top:12px; line-height:1.5;}
+
+  /* ---------- sheet ---------- */
+  .sheet-backdrop{
+    position:fixed; inset:0; z-index:100; background:rgba(15,23,42,.5);
+    display:flex; align-items:flex-end; justify-content:center;
+    animation:fadeIn .18s ease;
+  }
+  .sheet{
+    width:100%; max-width:560px; background:#fff; border-radius:22px 22px 0 0;
+    max-height:92vh; max-height:92dvh; display:flex; flex-direction:column; overflow:hidden;
+    box-shadow:0 -10px 40px rgba(0,0,0,.22);
+    animation:slideUp .22s cubic-bezier(.2,.8,.2,1);
+  }
+  @keyframes slideUp{from{transform:translateY(44px); opacity:.5;} to{transform:translateY(0); opacity:1;}}
+  @keyframes fadeIn{from{opacity:0;} to{opacity:1;}}
+  .sheet-grab{width:40px; height:4px; border-radius:2px; background:#d1d5db; margin:8px auto 2px; flex:0 0 auto;}
+  .sheet-head{display:flex; align-items:flex-start; gap:8px; padding:8px 12px 10px 16px; flex:0 0 auto; border-bottom:1px solid #f1f5f9;}
+  .sheet-head-text{flex:1; min-width:0;}
+  .sheet-title{font-size:19px; font-weight:900; letter-spacing:-.3px; color:var(--text);}
+  .sheet-sub{font-size:12px; color:var(--muted); margin-top:3px; font-weight:600; line-height:1.45;}
+  .wd.sun{color:var(--red);} .wd.sat{color:var(--blue);}
+  .close-btn, .back-btn{
+    flex:0 0 auto; width:40px; height:40px; border-radius:50%; border:none;
+    background:#f3f4f6; color:#374151; font-size:16px; font-weight:800;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .back-btn{font-size:26px; padding:0 0 4px; line-height:1;}
+  .sheet-body{
+    overflow-y:auto; -webkit-overflow-scrolling:touch; flex:1 1 auto;
+    padding:12px 16px 18px; overscroll-behavior:contain;
+  }
+  .sheet-body.solo{padding-bottom:calc(22px + env(safe-area-inset-bottom));}
+  .sheet-foot{
+    flex:0 0 auto; padding:10px 16px calc(12px + env(safe-area-inset-bottom));
+    border-top:1px solid #f1f5f9; background:#fff;
+  }
+  .day-empty{padding:28px 8px 20px; text-align:center; color:var(--muted); font-size:13px; line-height:1.7; font-weight:600;}
+  .day-empty-ico{font-size:28px; margin-bottom:6px;}
+  .day-empty b{color:#374151;}
+
+  .job-card{
+    border:1px solid var(--line); border-left:5px solid var(--black);
+    border-radius:14px; padding:12px 12px 10px; margin-bottom:10px; background:#fff;
+  }
+  .job-card.st-none{border-left-color:var(--black);}
+  .job-card.st-issued{border-left-color:var(--green); background:#f6fef9;}
+  .job-card.st-paid{border-left-color:var(--red); background:#fff7f7;}
+  .jc-head{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .site-link{
+    background:none; border:none; padding:0; font-size:16px; font-weight:900; color:var(--blue);
+    text-align:left; text-decoration:underline; text-decoration-color:#bfdbfe; text-underline-offset:3px;
+    line-height:1.3; word-break:keep-all;
+  }
+  .days-badge{
+    background:var(--yellow-bg); color:var(--yellow-text); font-size:12px; font-weight:900;
+    padding:3px 8px; border-radius:999px; white-space:nowrap;
+  }
+  .days-badge.half{ background:#fde68a; color:#92400e; box-shadow:inset 0 0 0 1px #f59e0b; }
+  .jc-meta{font-size:12px; color:var(--muted); margin-top:5px; font-weight:700;}
+  .jc-meta b{color:#374151;}
+  .jc-idx{color:#b45309;}
+  .jc-amount-row{display:flex; align-items:baseline; gap:8px; margin-top:6px;}
+  .jc-amount-label{font-size:11px; color:var(--muted); font-weight:800;}
+  .jc-amount{font-size:23px; font-weight:900; letter-spacing:-.5px;}
+  .jc-amount.st-none{color:var(--black);}
+  .jc-amount.st-issued{color:var(--green);}
+  .jc-amount.st-paid{color:var(--red);}
+  .jc-memo{margin-top:7px; font-size:13px; color:#374151; background:#f9fafb; border-radius:9px; padding:7px 9px; line-height:1.45; font-weight:600;}
+  .jc-status-box{margin-top:10px;}
+  .seg-row{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px;}
+  .seg-btn{
+    height:46px; border-radius:11px; border:2px solid #e5e7eb; background:#fff;
+    font-size:13.5px; font-weight:900; color:#4b5563; padding:0 4px;
+    display:flex; align-items:center; justify-content:center; gap:5px; white-space:nowrap;
+    transition:background .12s, border-color .12s, color .12s;
+  }
+  .seg-dot{width:8px; height:8px; border-radius:50%; background:currentColor; flex:0 0 auto;}
+  .seg-btn.st-none{color:var(--black);}
+  .seg-btn.st-issued{color:var(--green);}
+  .seg-btn.st-paid{color:var(--red);}
+  .seg-btn.active.st-none{background:var(--black); border-color:var(--black); color:#fff;}
+  .seg-btn.active.st-issued{background:var(--green); border-color:var(--green); color:#fff;}
+  .seg-btn.active.st-paid{background:var(--red); border-color:var(--red); color:#fff;}
+  .seg-btn:active{transform:scale(.98);}
+  .jc-hint{font-size:11.5px; color:var(--muted); margin-top:6px; text-align:center; font-weight:700;}
+  .jc-hint b{color:#374151;}
+  .jc-actions{display:flex; gap:6px; margin-top:10px;}
+
+  .ghost-btn{
+    flex:1; height:40px; border-radius:10px; border:1px solid #d1d5db; background:#fff;
+    font-size:13px; font-weight:800; color:#374151; white-space:nowrap; padding:0 6px;
+  }
+  .ghost-btn.danger{color:var(--red); border-color:#fecaca; background:#fff5f5;}
+  .ghost-btn.light{background:#f9fafb;}
+  .ghost-btn.small{flex:0 0 auto; height:40px; padding:0 12px;}
+  .primary-btn{
+    height:48px; border-radius:12px; border:none; background:var(--blue); color:#fff;
+    font-size:15px; font-weight:900; padding:0 18px;
+    box-shadow:0 4px 12px rgba(37,99,235,.25);
+  }
+  .primary-btn.big{width:100%; height:52px; font-size:16px;}
+  .primary-btn.small{height:42px; font-size:14px; padding:0 14px;}
+  .primary-btn:active{filter:brightness(.95);}
+
+  /* ---------- form ---------- */
+  .field{display:flex; flex-direction:column; gap:6px; margin-bottom:14px; min-width:0;}
+  .field-label{font-size:13px; font-weight:900; color:#374151; display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+  .field-hint{font-size:11px; font-weight:700; color:#9ca3af;}
+  .req{font-size:10.5px; color:var(--red); font-weight:800; background:var(--red-bg); padding:1px 5px; border-radius:4px;}
+  .input{
+    width:100%; min-height:46px; border:1.5px solid #d1d5db; border-radius:11px;
+    padding:10px 12px; font-size:16px; font-weight:600; color:var(--text);
+    background:#fff; outline:none; line-height:1.4;
+  }
+  .input:focus{border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.14);}
+  .input.invalid{border-color:var(--red); box-shadow:0 0 0 3px rgba(220,38,38,.15); animation:shake .25s;}
+  @keyframes shake{0%,100%{transform:translateX(0);} 25%{transform:translateX(-4px);} 75%{transform:translateX(4px);}}
+  .textarea{min-height:64px; resize:vertical; line-height:1.45;}
+  .row-2{display:grid; grid-template-columns:1.15fr 1fr; gap:10px;}
+  .amount-wrap{position:relative;}
+  .amount-wrap .input{padding-right:30px; font-weight:800; font-size:18px; text-align:right;}
+  .won{position:absolute; right:10px; top:50%; transform:translateY(-50%); font-size:13px; font-weight:800; color:var(--muted); pointer-events:none;}
+  .stepper{display:flex; align-items:center; border:1.5px solid #d1d5db; border-radius:11px; overflow:hidden; height:46px; background:#fff;}
+  .stepper:focus-within{border-color:var(--blue); box-shadow:0 0 0 3px rgba(37,99,235,.14);}
+  .step-btn{width:42px; height:100%; border:none; background:#f3f4f6; font-size:20px; font-weight:800; color:#374151; flex:0 0 auto;}
+  .step-btn:active{background:#e5e7eb;}
+  .step-input{
+    flex:1; min-width:0; width:100%; border:none; text-align:center; font-size:18px; font-weight:900;
+    color:var(--text); outline:none; padding:0; height:100%; background:transparent;
+  }
+  .step-input[type=number]{ -moz-appearance:textfield; appearance:textfield; }
+  .step-input::-webkit-outer-spin-button, .step-input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  .day-quick-row{display:flex; gap:5px; flex-wrap:wrap; margin-top:6px;}
+  .day-quick{
+    height:34px; padding:0 10px; border-radius:999px; border:1px solid #f59e0b;
+    background:#fffbeb; color:#92400e; font-size:12px; font-weight:900; white-space:nowrap;
+  }
+  .day-quick.active{background:#f59e0b; color:#fff;}
+  .day-quick.plain{border-color:#d1d5db; background:#f9fafb; color:#374151;}
+  .equip-grid{display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;}
+  .equip-btn{
+    height:58px; border-radius:14px; border:2px solid #d1d5db; background:#fff;
+    font-size:22px; font-weight:900; letter-spacing:1px; color:var(--text);
+    transition:background .12s, border-color .12s, color .12s, transform .08s;
+  }
+  .equip-btn.active{background:var(--blue); border-color:var(--blue); color:#fff; box-shadow:0 4px 12px rgba(37,99,235,.3);}
+  .equip-btn:active{transform:scale(.97);}
+  .equip-extra{margin-top:2px;}
+  .chip-row{display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:2px;}
+  .chip-row-label{font-size:11px; color:#9ca3af; font-weight:800;}
+  .pick-chip{
+    height:36px; padding:0 11px; border-radius:999px; border:1px solid #d1d5db;
+    background:#f9fafb; font-size:12.5px; font-weight:800; color:#374151;
+    max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .pick-chip.active{background:var(--blue-bg); border-color:var(--blue); color:#1d4ed8;}
+  .field-note{font-size:11.5px; color:var(--muted); line-height:1.5; font-weight:700;}
+  .date-row{display:flex; gap:6px; align-items:center;}
+  .date-row .input{flex:1; min-width:0;}
+  .mini-chip{
+    flex:0 0 auto; height:44px; padding:0 11px; border-radius:10px; border:1px solid #d1d5db;
+    background:#f9fafb; font-size:12.5px; font-weight:800; color:#374151;
+  }
+  .date-chips{display:flex; flex-wrap:wrap; gap:5px;}
+  .date-chip{
+    display:inline-flex; align-items:center; gap:4px; background:var(--yellow-bg); color:#92400e;
+    border-radius:8px; padding:3px 4px 3px 7px; font-size:12px; font-weight:800; white-space:nowrap;
+  }
+  .date-chip b{background:#f59e0b; color:#fff; border-radius:5px; padding:0 4px; font-size:11px;}
+  .date-chip.half{background:#fde68a;}
+  .date-chip.half b{background:#92400e;}
+  .date-x{
+    border:none; background:rgba(180,83,9,.16); color:#92400e; width:24px; height:24px;
+    border-radius:6px; font-size:11px; font-weight:900; padding:0;
+    display:inline-flex; align-items:center; justify-content:center;
+  }
+  .date-add-row{display:flex; gap:6px; margin-top:2px;}
+  .date-add-input{flex:1; min-width:0; min-height:42px; height:42px; padding:6px 10px;}
+  .total-note{
+    font-size:12.5px; color:#1e3a8a; background:#eff6ff; border-radius:10px;
+    padding:9px 11px; line-height:1.5; margin:0 0 12px; font-weight:600;
+  }
+  .form-actions{display:flex; gap:8px; align-items:center;}
+  .form-actions .ghost-btn{flex:0 0 auto; height:48px; padding:0 14px;}
+  .form-actions .primary-btn{flex:1;}
+
+  /* ---------- settings ---------- */
+  .set-sec{margin-bottom:16px;}
+  .set-title{font-size:12px; font-weight:900; color:#9ca3af; letter-spacing:.3px; margin-bottom:7px;}
+  .toggle-row{
+    display:flex; align-items:center; gap:12px; background:#f9fafb; border:1px solid var(--line);
+    border-radius:12px; padding:11px 12px; cursor:pointer; position:relative;
+  }
+  .toggle-row > div{flex:1; min-width:0;}
+  .toggle-label{font-size:14px; font-weight:900; color:var(--text);}
+  .toggle-desc{font-size:11.5px; color:var(--muted); margin-top:2px; line-height:1.45; font-weight:600;}
+  .toggle-row input{position:absolute; opacity:0; pointer-events:none;}
+  .switch{flex:0 0 auto; width:48px; height:28px; border-radius:999px; background:#d1d5db; position:relative; transition:background .15s;}
+  .switch::after{content:''; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .15s;}
+  .toggle-row input:checked + .switch{background:var(--blue);}
+  .toggle-row input:checked + .switch::after{transform:translateX(20px);}
+  .set-btns{display:flex; flex-direction:column; gap:7px;}
+  .menu-btn{
+    display:flex; align-items:center; gap:10px; width:100%; text-align:left;
+    border:1px solid var(--line); background:#fff; border-radius:12px; padding:10px 12px;
+  }
+  .menu-btn:active{background:#f3f4f6;}
+  .menu-btn .mi{font-size:18px; flex:0 0 auto;}
+  .menu-btn .mt{display:flex; flex-direction:column; gap:1px; min-width:0;}
+  .menu-btn b{font-size:14px; color:var(--text); font-weight:900;}
+  .menu-btn small{font-size:11.5px; color:var(--muted); font-weight:600;}
+  .menu-btn.danger b{color:var(--red);}
+  .info-box{font-size:11.5px; color:#4b5563; background:#f9fafb; border-radius:12px; padding:11px 12px; line-height:1.65; font-weight:600;}
+  .info-box code{background:#e5e7eb; padding:0 4px; border-radius:4px; font-size:11px;}
+  .info-box b{color:#374151;}
+
+  /* ---------- confirm & toast ---------- */
+  .confirm-backdrop{
+    position:fixed; inset:0; z-index:200; background:rgba(15,23,42,.55);
+    display:flex; align-items:center; justify-content:center; padding:24px;
+    animation:fadeIn .15s;
+  }
+  .confirm-box{width:100%; max-width:340px; background:#fff; border-radius:18px; padding:18px 18px 14px; box-shadow:0 20px 50px rgba(0,0,0,.3);}
+  .confirm-title{font-size:17px; font-weight:900; color:var(--text);}
+  .confirm-msg{font-size:13px; color:#4b5563; line-height:1.6; margin-top:7px; white-space:pre-line; word-break:keep-all; font-weight:600;}
+  .confirm-actions{display:flex; gap:8px; margin-top:16px;}
+  .confirm-actions button{flex:1; height:46px; border-radius:11px; border:none; font-size:14px; font-weight:900;}
+  #confirmCancel{background:#f3f4f6; color:#374151;}
+  #confirmOk{background:var(--blue); color:#fff;}
+  #confirmOk.danger{background:var(--red);}
+  .toast{
+    position:fixed; left:50%; bottom:calc(22px + env(safe-area-inset-bottom));
+    transform:translate(-50%, 12px); background:rgba(17,24,39,.95); color:#fff;
+    font-size:13px; font-weight:800; padding:11px 16px; border-radius:999px;
+    max-width:min(90vw, 430px); text-align:center; opacity:0; pointer-events:none;
+    transition:opacity .18s, transform .18s; z-index:300; line-height:1.4;
+  }
+  .toast.show{opacity:1; transform:translate(-50%, 0);}
+
+  /* ---------- wider screens ---------- */
+  @media (min-width: 720px){
+    .app{padding:0 20px calc(32px + env(safe-area-inset-bottom));}
+    .summary{grid-template-columns:1fr 1.45fr; align-items:stretch;}
+    .summary-grid{grid-template-columns:1fr 1fr;}
+    .total-card{display:flex; flex-direction:column; justify-content:center;}
+    .total-amount{font-size:32px;}
+    .cell{min-height:104px; padding:6px 5px 6px;}
+    .ev{font-size:11.5px; padding:3px 4px;}
+    .ev-site{font-size:11.5px;}
+    .ev-days{font-size:10px;}
+    .dnum{width:24px; height:24px; font-size:13px;}
+    .sheet-backdrop{align-items:center; padding:24px;}
+    .sheet{border-radius:22px; max-height:88vh; max-height:88dvh;}
+    .sheet-foot{padding-bottom:12px;}
+    .sheet-body{padding-bottom:18px;}
+  }
+  @media (max-width: 370px){
+    .month-title{font-size:19px;}
+    .today-btn{padding:0 9px;}
+    .row-2{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<noscript>이 달력 장부는 JavaScript가 필요합니다. 브라우저에서 JavaScript를 켜고 다시 열어 주세요.</noscript>
+
+<div class="app">
+  <div id="storageWarn" class="warn-banner" hidden>
+    ⚠️ 이 화면에서는 자동 저장(localStorage)을 쓸 수 없어요. 아이폰 '파일' 미리보기 화면 등에서는 저장이 막힐 수 있으니, 사파리나 HTML 실행이 되는 뷰어 앱에서 열어 주세요. 지금 입력한 내용은 창을 닫으면 사라지니 꼭 [설정 → 백업 저장]으로 보관하세요.
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">현</div>
+      <div>
+        <div class="brand-name">현서중기</div>
+        <div class="brand-sub">달력 장부 · 건설기계대여</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="top-btn primary" data-act="top-add">＋ 공사</button>
+      <button type="button" class="top-btn icon" data-act="open-settings" aria-label="설정 및 백업">⚙</button>
+    </div>
+  </header>
+
+  <section class="month-card" aria-label="월 이동">
+    <button type="button" class="nav-btn" data-act="prev-month" aria-label="이전 달">‹</button>
+    <div class="month-title-wrap">
+      <span class="month-title" id="monthTitle">2026년 12월</span>
+      <span class="month-tag" id="monthTag" hidden>이번 달</span>
+    </div>
+    <button type="button" class="nav-btn" data-act="next-month" aria-label="다음 달">›</button>
+    <button type="button" class="today-btn" data-act="go-today">오늘</button>
+  </section>
+
+  <section class="summary" aria-label="이번 달 합계">
+    <div class="total-card">
+      <div class="summary-label"><span id="sumLabel">12월 총매출</span> <span class="summary-hint">공사당 1번만 합산</span></div>
+      <div class="total-amount" id="sumTotal">0원</div>
+      <div class="total-sub" id="sumTotalSub">공사 0건 · 작업 0일</div>
+    </div>
+    <div class="summary-grid">
+      <div class="mini-card paid">
+        <div class="mini-top"><span class="mini-label"><i class="sw paid"></i>수금완료</span><span class="mini-cnt" id="sumPaidCnt">0건</span></div>
+        <div class="mini-amt" id="sumPaid">0원</div>
+      </div>
+      <div class="mini-card unpaid">
+        <div class="mini-top"><span class="mini-label"><i class="sw unpaid"></i>미수금</span><span class="mini-cnt" id="sumUnpaidCnt">0건</span></div>
+        <div class="mini-amt" id="sumUnpaid">0원</div>
+      </div>
+      <div class="mini-card none">
+        <div class="mini-top"><span class="mini-label"><i class="sw none"></i>미발급</span><span class="mini-cnt" id="sumNoneCnt">0건</span></div>
+        <div class="mini-amt" id="sumNone">0원</div>
+      </div>
+      <div class="mini-card issued">
+        <div class="mini-top"><span class="mini-label"><i class="sw issued"></i>계산서 발급</span><span class="mini-cnt" id="sumIssuedCnt">0건</span></div>
+        <div class="mini-amt" id="sumIssued">0원</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="filters" aria-label="검색과 필터">
+    <div class="chips" id="statusChips">
+      <button type="button" class="chip active" data-act="set-filter" data-status="all">전체</button>
+      <button type="button" class="chip" data-act="set-filter" data-status="none"><i class="sw none"></i>미발급</button>
+      <button type="button" class="chip" data-act="set-filter" data-status="issued"><i class="sw issued"></i>계산서 발급</button>
+      <button type="button" class="chip" data-act="set-filter" data-status="paid"><i class="sw paid"></i>수금완료</button>
+    </div>
+    <div class="search-box">
+      <span class="search-ico" aria-hidden="true">🔍</span>
+      <input id="searchInput" type="search" placeholder="현장명 검색 (같은 달 현장 합계)" autocomplete="off" enterkeyhint="search" aria-label="현장명 검색">
+      <button type="button" class="search-clear" id="searchClear" data-act="clear-search" aria-label="검색어 지우기" hidden>✕</button>
+    </div>
+    <div class="legend" aria-hidden="true">
+      <span><i class="sw blue"></i>현장</span>
+      <span><i class="sw none"></i>미발급</span>
+      <span><i class="sw issued"></i>계산서 발급</span>
+      <span><i class="sw paid"></i>수금완료</span>
+      <span><i class="sw yellow"></i>일수(노랑)</span>
+    </div>
+  </section>
+
+  <div id="resultBanner" class="result-banner" hidden></div>
+
+  <section id="emptyCard" class="empty-card" hidden>
+    <div class="empty-title">아직 등록된 공사가 없어요</div>
+    <div class="empty-desc">
+      날짜 칸을 누르면 그날 공사와 <b>＋ 새 공사 추가</b>가 열려요.<br>
+      현장명 → 장비(008·017·035) → 사용금액 → 공사일수만 넣으면<br>
+      시작일부터 <b>달력에 자동으로</b> 채워져요.
+    </div>
+    <div class="empty-btns">
+      <button type="button" class="primary-btn small" data-act="add-examples">✨ 예시 넣어보기</button>
+      <button type="button" class="ghost-btn small" data-act="top-add">＋ 공사 추가</button>
+    </div>
+  </section>
+
+  <section class="cal-card" aria-label="달력">
+    <div class="weekdays"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+    <div class="grid" id="calGrid"></div>
+  </section>
+
+  <div class="footer-note">데이터는 이 기기의 브라우저에만 저장돼요 · ⚙ 설정에서 JSON 백업 / CSV 내보내기</div>
+</div>
+
+<div class="sheet-backdrop" id="sheetBackdrop" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+</div>
+
+<div class="confirm-backdrop" id="confirmBackdrop" hidden>
+  <div class="confirm-box" role="alertdialog" aria-modal="true">
+    <div class="confirm-title" id="confirmTitle">확인</div>
+    <div class="confirm-msg" id="confirmMsg"></div>
+    <div class="confirm-actions">
+      <button type="button" id="confirmCancel" data-act="confirm-cancel">취소</button>
+      <button type="button" id="confirmOk" data-act="confirm-ok">확인</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="restoreFile" accept=".json,application/json" hidden>
+
+<script>
+(function(){
+  'use strict';
+
+  /* =========================================================
+     현서중기 달력 장부 — 단일 파일 / 오프라인 / localStorage
+     - 공사(job) 하나 = 시작일부터 연속 N일(dates[]) 묶음
+     - 금액 합계는 공사(job)당 1번만 계산 (날짜 칸 수와 무관)
+     - 상태(미발급/계산서 발급/수금완료)는 공사 전체에 일괄 적용
+     ========================================================= */
+
+  var STORAGE_KEY = 'hyunseo_calendar_v2';
+  var APP_ID = 'hyunseo-calendar';
+  var VERSION = 2;
+
+  var STATUS = {
+    none:   { label: '미발급',     next: 'issued' },
+    issued: { label: '계산서 발급', next: 'paid' },
+    paid:   { label: '수금완료',   next: 'none' }
+  };
+  var STATUS_KEYS = ['none', 'issued', 'paid'];
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  var QUICK_EQUIPS = ['008', '017', '035'];
+  var MAX_CELL_EVENTS = 3;
+  var MAX_DAYS = 60;
+
+  /* ---------- state ---------- */
+  var state = { version: VERSION, settings: { hideOneDay: true }, jobs: [] };
+  var storageOK = true;
+  var initialNow = new Date();
+  var viewYear = initialNow.getFullYear();
+  var viewMonth = initialNow.getMonth();
+  var filterStatus = 'all';
+  var searchQuery = '';
+  var sheetCtx = null;    // {type:'day', date} | {type:'form'} | {type:'settings'}
+  var formState = null;   // working copy for the job form
+  var confirmCb = null;
+  var toastTimer = null;
+
+  /* ---------- small helpers ---------- */
+  function $(sel, root){ return (root || document).querySelector(sel); }
+  function $$(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function pad2(n){ return String(n).padStart(2, '0'); }
+  function ymd(d){ return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function parseYmd(s){
+    var p = String(s || '').split('-');
+    if(p.length !== 3) return new Date(NaN);
+    return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+  }
+  function isValidYmd(s){ return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(parseYmd(s).getTime()); }
+  function addDays(d, n){ var c = new Date(d.getFullYear(), d.getMonth(), d.getDate()); c.setDate(c.getDate() + n); return c; }
+  function diffDays(a, b){
+    var ua = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+    var ub = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+    return Math.round((ub - ua) / 86400000);
+  }
+  function todayStr(){ return ymd(new Date()); }
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function uid(){ return 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function setText(id, text){ var el = document.getElementById(id); if(el) el.textContent = text; }
+  function fmtWon(n){
+    var v = Math.round(Number(n) || 0);
+    return v.toLocaleString('ko-KR') + '원';
+  }
+  function fmtCompact(n){
+    n = Number(n) || 0;
+    if(n === 0) return '0';
+    if(n >= 10000){
+      var man = n / 10000;
+      var s = Number.isInteger(man)
+        ? man.toLocaleString('ko-KR')
+        : man.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
+      return s + '만';
+    }
+    return n.toLocaleString('ko-KR');
+  }
+  function fmtDateLong(s){
+    var d = parseYmd(s);
+    if(isNaN(d.getTime())) return s;
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일(' + WD[d.getDay()] + ')';
+  }
+  function dateRangeLabel(dates){
+    if(!dates || !dates.length) return '';
+    var a = parseYmd(dates[0]);
+    var b = parseYmd(dates[dates.length - 1]);
+    function f(d){ return (d.getMonth() + 1) + '.' + d.getDate() + '(' + WD[d.getDay()] + ')'; }
+    if(dates.length === 1) return f(a);
+    return f(a) + ' ~ ' + f(b);
+  }
+  function consecutiveDates(startStr, n){
+    var out = [];
+    var d = parseYmd(startStr);
+    if(isNaN(d.getTime())) return out;
+    for(var i = 0; i < n; i++) out.push(ymd(addDays(d, i)));
+    return out;
+  }
+  /* ---------- 반나절(0.5일) helpers ----------
+     - 공사일수(days): 0.5 단위. 달력 칸 수 = Math.ceil(days)
+     - halfDay: 마지막 칸이 반나절(0.5)인지 여부
+     - 칸 수는 항상 dates.length, 일수는 dates.length - (halfDay ? 0.5 : 0) */
+  function isHalfNumber(v){
+    v = Number(v);
+    return isFinite(v) && Math.round(v * 2) % 2 !== 0;
+  }
+  function fmtDays(n){
+    var v = Math.round(Number(n) * 2) / 2;
+    if(!isFinite(v)) v = 0;
+    return Number.isInteger(v) ? String(v) : v.toFixed(1);
+  }
+  function jobDays(job){
+    var cells = job && job.dates ? job.dates.length : 0;
+    if(cells < 1) return 0;
+    return cells - (job.halfDay ? 0.5 : 0);
+  }
+  function scrollTopSmooth(){
+    try{ window.scrollTo({ top: 0, behavior: 'smooth' }); }catch(e){ try{ window.scrollTo(0, 0); }catch(_){} }
+  }
+
+  function toast(msg){
+    var el = document.getElementById('toast');
+    if(!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2400);
+  }
+
+  /* =========================================================
+     storage
+     ========================================================= */
+  function detectStorage(){
+    try{
+      var k = '__hs_cal_probe__';
+      localStorage.setItem(k, '1');
+      localStorage.removeItem(k);
+      return true;
+    }catch(e){ return false; }
+  }
+  function persist(){
+    if(!storageOK) return;
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        app: APP_ID, version: VERSION, savedAt: new Date().toISOString(),
+        settings: state.settings, jobs: state.jobs
+      }));
+    }catch(e){
+      storageOK = false;
+      var w = document.getElementById('storageWarn');
+      if(w) w.hidden = false;
+    }
+  }
+  function loadState(){
+    storageOK = detectStorage();
+    if(!storageOK){
+      var w = document.getElementById('storageWarn');
+      if(w) w.hidden = false;
+    }
+    try{
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return;
+      applyData(JSON.parse(raw));
+    }catch(e){ /* damaged storage: start clean */ }
+  }
+
+  function legacyEventsToJobs(events){
+    return events.map(function(e){
+      if(!e || typeof e !== 'object') return null;
+      var dates = [];
+      var rawDays = Number(e.days);
+      var n = Math.max(1, Math.min(MAX_DAYS, isFinite(rawDays) && rawDays > 0 ? Math.ceil(rawDays) : 1));
+      var half = isHalfNumber(rawDays);
+      if(isValidYmd(e.date)){
+        var d = parseYmd(e.date);
+        for(var i = 0; i < n; i++) dates.push(ymd(addDays(d, i)));
+      }
+      return {
+        id: e.id, site: e.site, equip: e.equip, amount: e.amount,
+        days: isFinite(rawDays) && rawDays > 0 ? rawDays : undefined, halfDay: half,
+        dates: dates, startDate: dates[0] || e.date, status: e.status, memo: e.memo,
+        sample: e.sample, createdAt: e.createdAt, updatedAt: e.updatedAt
+      };
+    });
+  }
+
+  function normalizeJob(r){
+    if(!r || typeof r !== 'object') return null;
+    var dates = [];
+    if(Array.isArray(r.dates)){
+      r.dates.forEach(function(d){
+        if(isValidYmd(d)) dates.push(d);
+      });
+    }
+    dates = Array.from(new Set(dates)).sort();
+    var rawDays = Number(r.days);
+    if(!isFinite(rawDays) || rawDays <= 0) rawDays = NaN;
+    var halfDay = false;
+    if(typeof r.halfDay === 'boolean') halfDay = r.halfDay;
+    else if(isFinite(rawDays)) halfDay = isHalfNumber(rawDays);
+    if(dates.length === 0){
+      var st = typeof r.startDate === 'string' ? r.startDate.slice(0, 10) : (typeof r.date === 'string' ? r.date.slice(0, 10) : '');
+      if(!isValidYmd(st)) return null;
+      var n = Math.max(1, Math.min(MAX_DAYS, isFinite(rawDays) ? Math.ceil(rawDays) : 1));
+      dates = consecutiveDates(st, n);
+    }
+    if(dates.length > MAX_DAYS) dates = dates.slice(0, MAX_DAYS);
+    var amount = Number(r.amount);
+    if(!isFinite(amount) || amount < 0) amount = 0;
+    amount = Math.round(amount);
+    var status = STATUS_KEYS.indexOf(r.status) >= 0 ? r.status : 'none';
+    var now = Date.now();
+    return {
+      id: (typeof r.id === 'string' && r.id) ? r.id : uid(),
+      site: String(r.site == null ? '' : r.site).slice(0, 120) || '현장',
+      equip: String(r.equip == null ? '' : r.equip).slice(0, 60),
+      amount: amount,
+      days: dates.length - (halfDay ? 0.5 : 0),
+      halfDay: halfDay,
+      dates: dates,
+      startDate: dates[0],
+      status: status,
+      memo: String(r.memo == null ? '' : r.memo).slice(0, 600),
+      sample: !!r.sample,
+      createdAt: Number(r.createdAt) || now,
+      updatedAt: Number(r.updatedAt) || now
+    };
+  }
+
+  function applyData(data){
+    if(!data || typeof data !== 'object') throw new Error('bad data');
+    var rawJobs = null;
+    if(Array.isArray(data.jobs)) rawJobs = data.jobs;
+    else if(Array.isArray(data.events)) rawJobs = legacyEventsToJobs(data.events);
+    else if(Array.isArray(data)) rawJobs = data;
+    if(!Array.isArray(rawJobs)) throw new Error('no jobs');
+    var jobs = rawJobs.map(normalizeJob).filter(Boolean);
+    state.jobs = jobs;
+    if(data.settings && typeof data.settings.hideOneDay === 'boolean'){
+      state.settings.hideOneDay = data.settings.hideOneDay;
+    }
+    state.version = VERSION;
+  }
+
+  /* =========================================================
+     derived data
+     ========================================================= */
+  function jobsInMonth(y, m){
+    var pre = y + '-' + pad2(m + 1);
+    return state.jobs.filter(function(j){
+      for(var i = 0; i < j.dates.length; i++){
+        if(j.dates[i].slice(0, 7) === pre) return true;
+      }
+      return false;
+    });
+  }
+  function daysInMonthCount(job, y, m){
+    var pre = y + '-' + pad2(m + 1);
+    var c = 0;
+    var lastInMonth = false;
+    for(var i = 0; i < job.dates.length; i++){
+      if(job.dates[i].slice(0, 7) === pre){
+        c++;
+        if(i === job.dates.length - 1) lastInMonth = true;
+      }
+    }
+    if(c > 0 && job.halfDay && lastInMonth) c -= 0.5;
+    return c;
+  }
+  function jobMatches(job){
+    if(filterStatus !== 'all' && job.status !== filterStatus) return false;
+    if(searchQuery){
+      var q = searchQuery.toLowerCase();
+      if(String(job.site || '').toLowerCase().indexOf(q) < 0) return false;
+    }
+    return true;
+  }
+  function buildOccurrenceMap(){
+    var map = {};
+    for(var i = 0; i < state.jobs.length; i++){
+      var job = state.jobs[i];
+      if(!jobMatches(job)) continue;
+      var n = job.dates.length;
+      for(var k = 0; k < n; k++){
+        var d = job.dates[k];
+        if(!map[d]) map[d] = [];
+        map[d].push({ job: job, idx: k + 1, total: n });
+      }
+    }
+    Object.keys(map).forEach(function(k){
+      map[k].sort(function(a, b){
+        return (a.job.createdAt || 0) - (b.job.createdAt || 0) || String(a.job.site).localeCompare(String(b.job.site));
+      });
+    });
+    return map;
+  }
+  function recentSites(){
+    var seen = {};
+    var out = [];
+    var sorted = state.jobs.slice().sort(function(a, b){ return (b.updatedAt || 0) - (a.updatedAt || 0); });
+    for(var i = 0; i < sorted.length && out.length < 12; i++){
+      var s = sorted[i].site;
+      if(s && !seen[s]){ seen[s] = true; out.push(s); }
+    }
+    return out;
+  }
+  function otherEquips(current){
+    var seen = {};
+    var out = [];
+    var sorted = state.jobs.slice().sort(function(a, b){ return (b.updatedAt || 0) - (a.updatedAt || 0); });
+    for(var i = 0; i < sorted.length && out.length < 8; i++){
+      var eq = String(sorted[i].equip || '').trim();
+      if(eq && eq !== current && QUICK_EQUIPS.indexOf(eq) < 0 && !seen[eq]){ seen[eq] = true; out.push(eq); }
+    }
+    return out;
+  }
+
+  /* =========================================================
+     render : main screen
+     ========================================================= */
+  function renderAll(){
+    renderMonthTitle();
+    renderSummary();
+    renderChips();
+    renderResultBanner();
+    renderEmptyState();
+    renderCalendar();
+  }
+
+  function renderMonthTitle(){
+    setText('monthTitle', viewYear + '년 ' + (viewMonth + 1) + '월');
+    var tag = document.getElementById('monthTag');
+    if(tag){
+      var now = new Date();
+      tag.hidden = !(viewYear === now.getFullYear() && viewMonth === now.getMonth());
+    }
+  }
+
+  function renderSummary(){
+    var jobs = jobsInMonth(viewYear, viewMonth);
+    var total = 0, paid = 0, issued = 0, none = 0;
+    var cPaid = 0, cIssued = 0, cNone = 0, dayCount = 0;
+    for(var i = 0; i < jobs.length; i++){
+      var j = jobs[i];
+      var a = Number(j.amount) || 0;
+      total += a;
+      if(j.status === 'paid'){ paid += a; cPaid++; }
+      else if(j.status === 'issued'){ issued += a; cIssued++; }
+      else { none += a; cNone++; }
+      dayCount += daysInMonthCount(j, viewYear, viewMonth);
+    }
+    var unpaid = none + issued;
+    setText('sumLabel', (viewMonth + 1) + '월 총매출');
+    setText('sumTotal', fmtWon(total));
+    setText('sumTotalSub', '공사 ' + jobs.length + '건 · 작업 ' + fmtDays(dayCount) + '일');
+    setText('sumPaid', fmtWon(paid));
+    setText('sumPaidCnt', cPaid + '건');
+    setText('sumUnpaid', fmtWon(unpaid));
+    setText('sumUnpaidCnt', (cNone + cIssued) + '건');
+    setText('sumNone', fmtWon(none));
+    setText('sumNoneCnt', cNone + '건');
+    setText('sumIssued', fmtWon(issued));
+    setText('sumIssuedCnt', cIssued + '건');
+  }
+
+  function renderChips(){
+    $$('#statusChips .chip').forEach(function(b){
+      var s = b.dataset.status || 'all';
+      b.classList.toggle('active', s === filterStatus);
+    });
+  }
+
+  function renderResultBanner(){
+    var banner = document.getElementById('resultBanner');
+    if(!banner) return;
+    var active = filterStatus !== 'all' || searchQuery !== '';
+    if(!active){ banner.hidden = true; banner.innerHTML = ''; return; }
+
+    var jobs = jobsInMonth(viewYear, viewMonth).filter(jobMatches);
+    var total = 0, paid = 0, unpaid = 0, jobDaySum = 0;
+    for(var i = 0; i < jobs.length; i++){
+      var a = Number(jobs[i].amount) || 0;
+      total += a;
+      if(jobs[i].status === 'paid') paid += a; else unpaid += a;
+      jobDaySum += jobDays(jobs[i]);
+    }
+    var parts = [];
+    if(searchQuery) parts.push("'" + esc(searchQuery) + "' 검색");
+    if(filterStatus !== 'all') parts.push(esc(STATUS[filterStatus].label) + ' 필터');
+    var title = parts.join(' · ');
+
+    banner.hidden = false;
+    banner.innerHTML =
+      '<div class="rb-main"><b>' + title + '</b> 결과 · 공사 <b>' + jobs.length + '건</b>(' + fmtDays(jobDaySum) + '일) · 합계 <b>' + fmtWon(total) + '</b></div>' +
+      '<div class="rb-sub">수금완료 ' + fmtWon(paid) + ' · 미수금 ' + fmtWon(unpaid) + (searchQuery ? ' — 같은 달 같은 현장 합계입니다' : '') + '</div>' +
+      '<button type="button" class="rb-reset" data-act="reset-filter">필터 해제</button>';
+  }
+
+  function renderEmptyState(){
+    var card = document.getElementById('emptyCard');
+    if(card) card.hidden = state.jobs.length > 0;
+  }
+
+  function showDaysBadge(job){
+    // 1일 숨김 설정: '정확히 1일'인 공사만 숨김. 반나절(0.5)·1.5일·2.5일 등은 항상 표시.
+    if(!state.settings.hideOneDay) return true;
+    return jobDays(job) !== 1;
+  }
+  function occDaysText(job, idx, total){
+    var isHalfCell = !!job.halfDay && idx === total;
+    if(isHalfCell) return '0.5';
+    if(total <= 1) return '1일';
+    return idx + '/' + fmtDays(jobDays(job));
+  }
+  function occHtml(o){
+    var job = o.job;
+    var st = STATUS_KEYS.indexOf(job.status) >= 0 ? job.status : 'none';
+    var multi = o.total >= 2;
+    var showDays = showDaysBadge(job);
+    var isHalfCell = !!job.halfDay && o.idx === o.total;
+    var daysText = occDaysText(job, o.idx, o.total);
+    var amtText = (multi ? '총 ' : '') + fmtCompact(job.amount);
+    var tip = job.site + ' · ' + STATUS[st].label + ' · 장비 ' + (job.equip || '-') +
+              ' · 공사 총액 ' + fmtWon(job.amount) + ' · 총 ' + fmtDays(jobDays(job)) + '일' +
+              ' · ' + o.idx + '/' + o.total + '칸' + (isHalfCell ? ' (반나절 0.5일)' : '');
+    return '<div class="ev st-' + st + '" data-job="' + esc(job.id) + '" title="' + esc(tip) + '">' +
+      '<div class="ev-site">' + esc(job.site) + '</div>' +
+      '<div class="ev-meta">' +
+        (showDays ? '<span class="ev-days' + (isHalfCell ? ' half' : '') + '">' + daysText + '</span>' : '') +
+        (job.equip ? '<span class="ev-equip">' + esc(job.equip) + '</span>' : '') +
+      '</div>' +
+      '<div class="ev-amt">' + esc(amtText) + '</div>' +
+    '</div>';
+  }
+
+  function renderCalendar(){
+    var grid = document.getElementById('calGrid');
+    if(!grid) return;
+    var first = new Date(viewYear, viewMonth, 1);
+    var startOffset = first.getDay();
+    var daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    var prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
+    var totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+    var occMap = buildOccurrenceMap();
+    var today = todayStr();
+    var html = '';
+
+    for(var i = 0; i < totalCells; i++){
+      var dayNum = i - startOffset + 1;
+      var dt;
+      if(dayNum < 1) dt = new Date(viewYear, viewMonth - 1, prevMonthDays + dayNum);
+      else if(dayNum > daysInMonth) dt = new Date(viewYear, viewMonth + 1, dayNum - daysInMonth);
+      else dt = new Date(viewYear, viewMonth, dayNum);
+
+      var ds = ymd(dt);
+      var inMonth = (dt.getFullYear() === viewYear && dt.getMonth() === viewMonth);
+      var dow = dt.getDay();
+      var occ = occMap[ds] || [];
+      var shown = occ.slice(0, MAX_CELL_EVENTS);
+      var rest = occ.length - shown.length;
+
+      var cls = 'cell';
+      if(!inMonth) cls += ' other';
+      if(ds === today) cls += ' today';
+      if(dow === 0) cls += ' sun';
+      if(dow === 6) cls += ' sat';
+
+      var label = (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일 ' + WD[dow] + '요일' + (occ.length ? ', 공사 ' + occ.length + '건' : '');
+      html += '<div class="' + cls + '" role="button" tabindex="0" data-date="' + ds + '" aria-label="' + label + '">' +
+        '<div class="cell-top"><span class="dnum">' + dt.getDate() + '</span></div>' +
+        '<div class="evs">' + shown.map(occHtml).join('') +
+          (rest > 0 ? '<div class="ev-more">+' + rest + '건 더</div>' : '') +
+        '</div>' +
+      '</div>';
+    }
+    grid.innerHTML = html;
+  }
+
+  /* =========================================================
+     render : sheet (day / form / settings)
+     ========================================================= */
+  function openDay(dateStr){
+    var d = parseYmd(dateStr);
+    if(isNaN(d.getTime())) return;
+    if(d.getFullYear() !== viewYear || d.getMonth() !== viewMonth){
+      viewYear = d.getFullYear();
+      viewMonth = d.getMonth();
+      renderAll();
+    }
+    sheetCtx = { type: 'day', date: dateStr };
+    formState = null;
+    renderSheet(true);
+  }
+  function openSettings(){
+    sheetCtx = { type: 'settings' };
+    formState = null;
+    renderSheet(true);
+  }
+  function closeSheet(){
+    sheetCtx = null;
+    formState = null;
+    renderSheet(false);
+  }
+  function backFromForm(){
+    if(formState && formState.fromDay){
+      var day = formState.fromDay;
+      formState = null;
+      openDay(day);
+    } else {
+      closeSheet();
+    }
+  }
+  function renderSheet(resetScroll){
+    var backdrop = document.getElementById('sheetBackdrop');
+    var sheet = document.getElementById('sheet');
+    if(!backdrop || !sheet) return;
+    if(!sheetCtx){
+      backdrop.hidden = true;
+      document.body.classList.remove('modal-open');
+      sheet.innerHTML = '';
+      return;
+    }
+    var prevBody = sheet.querySelector('.sheet-body');
+    var prevScroll = prevBody ? prevBody.scrollTop : 0;
+
+    backdrop.hidden = false;
+    document.body.classList.add('modal-open');
+
+    if(sheetCtx.type === 'day') sheet.innerHTML = daySheetHtml(sheetCtx.date);
+    else if(sheetCtx.type === 'form') sheet.innerHTML = formSheetHtml();
+    else if(sheetCtx.type === 'settings') sheet.innerHTML = settingsSheetHtml();
+
+    var newBody = sheet.querySelector('.sheet-body');
+    if(newBody) newBody.scrollTop = resetScroll ? 0 : prevScroll;
+  }
+
+  /* ---------- day sheet ---------- */
+  function daySheetHtml(dateStr){
+    var d = parseYmd(dateStr);
+    var items = [];
+    for(var i = 0; i < state.jobs.length; i++){
+      var job = state.jobs[i];
+      var idx = job.dates.indexOf(dateStr);
+      if(idx >= 0) items.push({ job: job, idx: idx + 1, total: job.dates.length });
+    }
+    items.sort(function(a, b){
+      return (a.job.createdAt || 0) - (b.job.createdAt || 0) || String(a.job.site).localeCompare(String(b.job.site));
+    });
+    var total = 0, paid = 0, unpaid = 0;
+    for(var k = 0; k < items.length; k++){
+      var a = Number(items[k].job.amount) || 0;
+      total += a;
+      if(items[k].job.status === 'paid') paid += a; else unpaid += a;
+    }
+    var now = new Date();
+    var yPrefix = d.getFullYear() !== now.getFullYear() ? d.getFullYear() + '년 ' : '';
+    var wdCls = d.getDay() === 0 ? 'sun' : (d.getDay() === 6 ? 'sat' : '');
+    var sub = items.length
+      ? ('공사 ' + items.length + '건 · 합계 ' + fmtWon(total) + ' · 수금 ' + fmtWon(paid) + ' · 미수금 ' + fmtWon(unpaid))
+      : '아직 등록된 공사가 없어요';
+
+    return '<div class="sheet-grab"></div>' +
+      '<div class="sheet-head">' +
+        '<div class="sheet-head-text">' +
+          '<div class="sheet-title">' + yPrefix + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 <span class="wd ' + wdCls + '">' + WD[d.getDay()] + '요일</span></div>' +
+          '<div class="sheet-sub">' + esc(sub) + '</div>' +
+        '</div>' +
+        '<button type="button" class="close-btn" data-act="close-sheet" aria-label="닫기">✕</button>' +
+      '</div>' +
+      '<div class="sheet-body">' +
+        (items.length
+          ? items.map(function(it){ return jobCardHtml(it, dateStr); }).join('')
+          : '<div class="day-empty"><div class="day-empty-ico">📅</div>이 날짜에 등록된 공사가 없어요.<br>아래 <b>＋ 새 공사 추가</b>로 바로 넣어보세요.</div>') +
+      '</div>' +
+      '<div class="sheet-foot">' +
+        '<button type="button" class="primary-btn big" data-act="day-add">＋ 새 공사 추가</button>' +
+      '</div>';
+  }
+
+  function jobCardHtml(it, dateStr){
+    var job = it.job;
+    var st = STATUS_KEYS.indexOf(job.status) >= 0 ? job.status : 'none';
+    var multi = it.total >= 2;
+    var totalDays = jobDays(job);
+    var isHalfCell = !!job.halfDay && it.idx === it.total;
+    var showDays = showDaysBadge(job);
+    var badgeText;
+    if(isHalfCell){
+      badgeText = multi ? ('반나절 0.5일 / 총 ' + fmtDays(totalDays) + '일') : '반나절 (0.5일)';
+    } else if(multi){
+      badgeText = it.idx + '일차 / 총 ' + fmtDays(totalDays) + '일';
+    } else {
+      badgeText = '1일';
+    }
+    var daysBadge = showDays
+      ? '<span class="days-badge' + (isHalfCell ? ' half' : '') + '">' + badgeText + '</span>'
+      : '';
+    var statusBtns = STATUS_KEYS.map(function(k){
+      var on = st === k;
+      return '<button type="button" class="seg-btn st-' + k + (on ? ' active' : '') + '" data-act="job-status" data-id="' + esc(job.id) + '" data-status="' + k + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        '<span class="seg-dot"></span>' + STATUS[k].label + '</button>';
+    }).join('');
+    var hint = it.total > 1
+      ? '<b>전체 ' + fmtDays(totalDays) + '일 일괄 변경</b> — 누르면 달력이 한 번에 바뀌어요'
+      : '누르면 상태가 바로 바뀌어요';
+    var memo = job.memo ? '<div class="jc-memo">' + esc(job.memo).replace(/\n/g, '<br>') + '</div>' : '';
+
+    return '<div class="job-card st-' + st + '" data-job-id="' + esc(job.id) + '">' +
+      '<div class="jc-head">' +
+        '<button type="button" class="site-link" data-act="filter-site" data-site="' + esc(job.site) + '" title="이 현장의 이번 달 합계 보기">' + esc(job.site) + '</button>' +
+        daysBadge +
+      '</div>' +
+      '<div class="jc-meta">장비 <b>' + esc(job.equip || '미입력') + '</b> · ' + esc(dateRangeLabel(job.dates)) +
+        (multi ? ' <span class="jc-idx">(' + it.idx + '일차' + (isHalfCell ? ' · 반나절' : '') + ')</span>' : '') + '</div>' +
+      '<div class="jc-amount-row">' +
+        '<span class="jc-amount-label">공사 총액</span>' +
+        '<span class="jc-amount st-' + st + '">' + fmtWon(job.amount) + '</span>' +
+      '</div>' +
+      memo +
+      '<div class="jc-status-box">' +
+        '<div class="seg-row">' + statusBtns + '</div>' +
+        '<div class="jc-hint">' + hint + '</div>' +
+      '</div>' +
+      '<div class="jc-actions">' +
+        '<button type="button" class="ghost-btn" data-act="copy-job" data-id="' + esc(job.id) + '" title="이 공사 전체를 마지막 날 다음 날부터 다시 복사">다음날 복사</button>' +
+        '<button type="button" class="ghost-btn" data-act="edit-job" data-id="' + esc(job.id) + '" data-date="' + esc(dateStr) + '">수정</button>' +
+        '<button type="button" class="ghost-btn danger" data-act="delete-job" data-id="' + esc(job.id) + '" data-date="' + esc(dateStr) + '">삭제</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  /* ---------- form sheet ---------- */
+  function defaultNewDate(){
+    var now = new Date();
+    if(viewYear === now.getFullYear() && viewMonth === now.getMonth()) return ymd(now);
+    return viewYear + '-' + pad2(viewMonth + 1) + '-01';
+  }
+
+  function openForm(jobId, dateStr, fromDay){
+    if(jobId){
+      var job = null;
+      for(var i = 0; i < state.jobs.length; i++){
+        if(state.jobs[i].id === jobId){ job = state.jobs[i]; break; }
+      }
+      if(!job){ toast('공사를 찾을 수 없어요'); return; }
+      formState = {
+        editId: job.id,
+        site: job.site, equip: job.equip, amount: job.amount,
+        dates: job.dates.slice(),
+        halfDay: !!job.halfDay,
+        startDate: job.dates[0],
+        status: STATUS_KEYS.indexOf(job.status) >= 0 ? job.status : 'none',
+        memo: job.memo,
+        fromDay: fromDay || null
+      };
+    } else {
+      var sd = isValidYmd(dateStr) ? dateStr : defaultNewDate();
+      formState = {
+        editId: null,
+        site: '', equip: '', amount: 0,
+        dates: [sd], halfDay: false, startDate: sd,
+        status: 'none', memo: '',
+        fromDay: fromDay || null
+      };
+    }
+    sheetCtx = { type: 'form' };
+    renderSheet(true);
+    if(!jobId){
+      setTimeout(function(){
+        var el = document.getElementById('f-site');
+        if(el && document.activeElement !== el){
+          try{ el.focus({ preventScroll: true }); }catch(e){ try{ el.focus(); }catch(_){} }
+        }
+      }, 150);
+    }
+  }
+
+  function formDays(fs){
+    if(!fs || !fs.dates || !fs.dates.length) return 0;
+    return fs.dates.length - (fs.halfDay ? 0.5 : 0);
+  }
+  function totalNoteDaysText(fs){
+    if(!fs) return '';
+    return fs.dates.length + '칸' + (fs.halfDay ? ' (마지막 칸 반나절 0.5)' : '');
+  }
+
+  function datesChipsHtml(dates, halfDay){
+    return dates.map(function(ds, i){
+      var d = parseYmd(ds);
+      var isHalf = !!halfDay && i === dates.length - 1;
+      return '<span class="date-chip' + (isHalf ? ' half' : '') + '"><b>' + (isHalf ? '½' : (i + 1)) + '</b> ' + (d.getMonth() + 1) + '/' + d.getDate() + '(' + WD[d.getDay()] + ')' +
+        '<button type="button" class="date-x" data-act="date-remove" data-date="' + ds + '" aria-label="' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 빼기">✕</button></span>';
+    }).join('');
+  }
+
+  function formRangeText(){
+    if(!formState) return '';
+    var dates = formState.dates;
+    if(!dates.length) return '';
+    var a = parseYmd(dates[0]);
+    var b = parseYmd(dates[dates.length - 1]);
+    var count = dates.length;
+    var totalDays = formDays(formState);
+    var halfNote = formState.halfDay ? ' (마지막 칸 반나절 0.5)' : '';
+    if(count === 1){
+      return a.getFullYear() + '.' + (a.getMonth() + 1) + '.' + a.getDate() + '(' + WD[a.getDay()] + ')' +
+        (formState.halfDay ? ' 반나절(0.5일)' : ' 하루');
+    }
+    var consecutive = true;
+    for(var i = 1; i < count; i++){
+      if(dates[i] !== ymd(addDays(parseYmd(dates[i - 1]), 1))){ consecutive = false; break; }
+    }
+    var label = consecutive ? ('연속 ' + fmtDays(totalDays) + '일') : ('총 ' + fmtDays(totalDays) + '일 · 일부 날짜 조정됨');
+    return a.getFullYear() + '.' + (a.getMonth() + 1) + '.' + a.getDate() + '(' + WD[a.getDay()] + ') ~ ' +
+           b.getFullYear() + '.' + (b.getMonth() + 1) + '.' + b.getDate() + '(' + WD[b.getDay()] + ') · ' + label + halfNote;
+  }
+
+  function daysNoteText(){
+    if(!formState) return '';
+    var n = formState.dates.length;
+    if(formState.halfDay){
+      if(n <= 1) return '반나절(0.5일)은 달력 1칸에 노란 0.5 배지로 표시돼요 · 1일 숨김 설정과 상관없이 보여요';
+      return '달력 ' + n + '칸 · 마지막 칸은 노란 0.5(반나절) 배지로 표시돼요';
+    }
+    if(n <= 1){
+      if(state.settings.hideOneDay) return '1일 공사는 달력에 일수 번호(노랑)를 숨겨요';
+      return '달력 1칸에 노란 일수 번호(1일)가 표시돼요';
+    }
+    return '달력 ' + n + '칸에 노란 일수 번호 1~' + n + '가 표시돼요';
+  }
+
+  function formSheetHtml(){
+    if(!formState) return '';
+    var fs = formState;
+    var sites = recentSites();
+    var used = otherEquips(fs.equip);
+    var days = formDays(fs);
+    var dateChips = datesChipsHtml(fs.dates, fs.halfDay);
+
+    var siteChips = sites.length
+      ? '<div class="chip-row">' + sites.slice(0, 6).map(function(s){
+          return '<button type="button" class="pick-chip' + (fs.site === s ? ' active' : '') + '" data-act="pick-site" data-site="' + esc(s) + '">' + esc(s) + '</button>';
+        }).join('') + '</div>'
+      : '<div class="field-note">전에 입력한 현장명이 자동으로 추천돼요</div>';
+
+    var equipBtns = QUICK_EQUIPS.map(function(eq){
+      return '<button type="button" class="equip-btn' + (fs.equip === eq ? ' active' : '') + '" data-act="pick-equip" data-equip="' + eq + '">' + eq + '</button>';
+    }).join('');
+
+    var otherChips = used.length
+      ? '<div class="chip-row"><span class="chip-row-label">최근</span>' + used.slice(0, 6).map(function(eq){
+          return '<button type="button" class="pick-chip' + (fs.equip === eq ? ' active' : '') + '" data-act="pick-equip" data-equip="' + esc(eq) + '">' + esc(eq) + '</button>';
+        }).join('') + '</div>'
+      : '';
+
+    var statusBtns = STATUS_KEYS.map(function(k){
+      var on = fs.status === k;
+      return '<button type="button" class="seg-btn st-' + k + (on ? ' active' : '') + '" data-act="form-status" data-status="' + k + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        '<span class="seg-dot"></span>' + STATUS[k].label + '</button>';
+    }).join('');
+
+    return '<div class="sheet-grab"></div>' +
+      '<div class="sheet-head">' +
+        '<button type="button" class="back-btn" data-act="back-sheet" aria-label="뒤로">‹</button>' +
+        '<div class="sheet-head-text">' +
+          '<div class="sheet-title">' + (fs.editId ? '공사 수정' : '새 공사 추가') + '</div>' +
+          '<div class="sheet-sub">' + (fs.editId ? '금액은 하루가 아니라 공사 전체 기준이에요' : '시작일부터 공사일수만큼 달력에 자동으로 채워져요') + '</div>' +
+        '</div>' +
+        '<button type="button" class="close-btn" data-act="close-sheet" aria-label="닫기">✕</button>' +
+      '</div>' +
+      '<div class="sheet-body form-body solo">' +
+
+        '<div class="field">' +
+          '<span class="field-label">현장명 <span class="req">필수</span></span>' +
+          '<input class="input" id="f-site" type="text" data-f="site" list="siteList" placeholder="예) 서초동 대수선공사" value="' + esc(fs.site) + '" autocomplete="off" enterkeyhint="next">' +
+          '<datalist id="siteList">' + sites.map(function(s){ return '<option value="' + esc(s) + '"></option>'; }).join('') + '</datalist>' +
+          siteChips +
+        '</div>' +
+
+        '<div class="field">' +
+          '<span class="field-label">장비 <span class="field-hint">딸깍 선택</span></span>' +
+          '<div class="equip-grid">' + equipBtns + '</div>' +
+          '<div class="equip-extra"><input class="input equip-input" id="f-equip" type="text" data-f="equip" placeholder="직접 입력 (예: 02)" value="' + esc(fs.equip) + '" autocomplete="off"></div>' +
+          otherChips +
+        '</div>' +
+
+        '<div class="row-2">' +
+          '<div class="field">' +
+            '<label class="field-label" for="f-amount">사용금액 <span class="field-hint">공사 총액</span></label>' +
+            '<div class="amount-wrap">' +
+              '<input class="input amount-input" id="f-amount" type="text" inputmode="numeric" data-f="amount" placeholder="0" value="' + (fs.amount ? Number(fs.amount).toLocaleString('ko-KR') : '') + '" autocomplete="off">' +
+              '<span class="won">원</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="field">' +
+            '<span class="field-label">공사일수 <span class="field-hint">0.5 반나절 가능</span></span>' +
+            '<div class="stepper">' +
+              '<button type="button" class="step-btn" data-act="days-dec" aria-label="공사일수 0.5일 줄이기">−</button>' +
+              '<input class="step-input" id="f-days" type="number" inputmode="decimal" step="0.5" min="0.5" max="' + MAX_DAYS + '" data-f="days" value="' + fmtDays(days) + '" aria-label="공사일수 (0.5 단위)">' +
+              '<button type="button" class="step-btn" data-act="days-inc" aria-label="공사일수 0.5일 늘리기">＋</button>' +
+            '</div>' +
+            '<div class="day-quick-row">' +
+              '<button type="button" class="day-quick' + (fs.halfDay && days <= 1 ? ' active' : '') + '" data-act="days-half">0.5 반나절</button>' +
+              '<button type="button" class="day-quick plain" data-act="days-plus1">+1일</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="field-note" id="daysNote" style="margin:-8px 0 14px;">' + esc(daysNoteText()) + '</div>' +
+
+        '<div class="field">' +
+          '<span class="field-label">시작일 <span class="field-hint">이 날부터 연속으로 채워요</span></span>' +
+          '<div class="date-row">' +
+            '<input class="input" type="date" data-f="startDate" value="' + esc(fs.startDate) + '">' +
+            '<button type="button" class="mini-chip" data-act="quick-date" data-date="' + todayStr() + '">오늘</button>' +
+            '<button type="button" class="mini-chip" data-act="quick-date" data-date="' + ymd(addDays(new Date(), 1)) + '">내일</button>' +
+          '</div>' +
+          '<div class="field-note" id="rangeNote">' + esc(formRangeText()) + '</div>' +
+          '<div class="date-chips" id="dateChips">' + dateChips + '</div>' +
+          '<div class="date-add-row">' +
+            '<input class="input date-add-input" type="date" data-f="addDate" aria-label="날짜 추가">' +
+            '<button type="button" class="ghost-btn small" data-act="date-add">＋ 날짜 추가</button>' +
+          '</div>' +
+          '<div class="field-note">일요일·쉬는 날은 날짜 옆 ✕로 빼고, 다른 날은 ＋로 더할 수 있어요.</div>' +
+        '</div>' +
+
+        '<div class="field">' +
+          '<span class="field-label">상태 <span class="field-hint">전체 일수 일괄 적용</span></span>' +
+          '<div class="seg-row">' + statusBtns + '</div>' +
+        '</div>' +
+
+        '<div class="field">' +
+          '<label class="field-label" for="f-memo">메모 <span class="field-hint">선택</span></label>' +
+          '<textarea class="input textarea" id="f-memo" data-f="memo" rows="2" placeholder="예) 1공수 단가, 수금 예정일">' + esc(fs.memo) + '</textarea>' +
+        '</div>' +
+
+        '<p class="total-note">💡 달력 <span id="totalNoteDays">' + totalNoteDaysText(fs) + '</span>이 만들어져도 <b>금액 합계는 공사 1건으로 딱 한 번</b>만 계산돼요.</p>' +
+
+        '<div class="form-actions">' +
+          (fs.editId ? '<button type="button" class="ghost-btn danger" data-act="delete-job" data-id="' + esc(fs.editId) + '" data-date="' + esc(fs.fromDay || '') + '">삭제</button>' : '') +
+          '<button type="button" class="ghost-btn light" data-act="form-cancel">취소</button>' +
+          '<button type="button" class="primary-btn" data-act="form-save">' + (fs.editId ? '수정 저장' : '달력에 만들기') + '</button>' +
+        '</div>' +
+
+      '</div>';
+  }
+
+  function rerenderFormDates(){
+    if(!formState) return;
+    var chips = document.getElementById('dateChips');
+    if(chips) chips.innerHTML = datesChipsHtml(formState.dates, formState.halfDay);
+    var rangeNote = document.getElementById('rangeNote');
+    if(rangeNote) rangeNote.textContent = formRangeText();
+    var daysNote = document.getElementById('daysNote');
+    if(daysNote) daysNote.textContent = daysNoteText();
+    var daysInput = document.getElementById('f-days');
+    if(daysInput && document.activeElement !== daysInput) daysInput.value = fmtDays(formDays(formState));
+    $$('.day-quick[data-act="days-half"]').forEach(function(b){
+      b.classList.toggle('active', formDays(formState) === 0.5);
+    });
+    var startInput = document.querySelector('[data-f="startDate"]');
+    if(startInput && isValidYmd(formState.startDate)) startInput.value = formState.startDate;
+    var totalSpan = document.getElementById('totalNoteDays');
+    if(totalSpan) totalSpan.textContent = totalNoteDaysText(formState);
+  }
+
+  function setFormEquip(eq){
+    if(!formState) return;
+    formState.equip = eq;
+    var input = document.getElementById('f-equip');
+    if(input) input.value = eq;
+    $$('.equip-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.equip === eq); });
+    $$('.pick-chip[data-act="pick-equip"]').forEach(function(b){ b.classList.toggle('active', b.dataset.equip === eq); });
+  }
+
+  function setFormStatus(status){
+    if(!formState || STATUS_KEYS.indexOf(status) < 0) return;
+    formState.status = status;
+    var row = document.querySelector('.form-body .seg-row');
+    if(!row) return;
+    $$('.seg-btn', row).forEach(function(b){
+      var on = b.dataset.status === status;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function applyFormDays(value){
+    if(!formState) return false;
+    var v = Math.round(Number(value) * 2) / 2;
+    if(!isFinite(v)) return false;
+    if(v < 0.5){ toast('공사일수는 최소 반나절(0.5일)이에요'); return false; }
+    if(v > MAX_DAYS){ toast('공사일수는 최대 ' + MAX_DAYS + '일까지예요'); v = MAX_DAYS; }
+    formState.halfDay = isHalfNumber(v);
+    formState.dates = consecutiveDates(formState.startDate || formState.dates[0], Math.ceil(v));
+    rerenderFormDates();
+    var di = document.getElementById('f-days');
+    if(di) di.value = fmtDays(formDays(formState));
+    return true;
+  }
+
+  function stepDays(delta){
+    if(!formState) return;
+    applyFormDays(formDays(formState) + delta);
+  }
+
+  function syncFormFromDom(){
+    if(!formState) return;
+    var site = document.querySelector('[data-f="site"]');
+    var equip = document.querySelector('[data-f="equip"]');
+    var amount = document.querySelector('[data-f="amount"]');
+    var start = document.querySelector('[data-f="startDate"]');
+    var memo = document.querySelector('[data-f="memo"]');
+    if(site) formState.site = site.value;
+    if(equip) formState.equip = equip.value;
+    if(amount) formState.amount = parseInt(String(amount.value).replace(/[^\d]/g, ''), 10) || 0;
+    if(memo) formState.memo = memo.value;
+    if(start && isValidYmd(start.value)) formState.startDate = start.value;
+  }
+
+  function saveForm(){
+    if(!formState) return;
+    syncFormFromDom();
+    var siteInput = document.getElementById('f-site');
+    var site = String(formState.site || '').trim();
+    if(!site){
+      toast('현장명을 입력하세요');
+      if(siteInput){
+        siteInput.classList.add('invalid');
+        try{ siteInput.focus(); }catch(e){}
+        setTimeout(function(){ siteInput.classList.remove('invalid'); }, 1500);
+      }
+      return;
+    }
+    var startInput = document.querySelector('[data-f="startDate"]');
+    if(!startInput || !isValidYmd(startInput.value)){
+      toast('시작일을 선택하세요');
+      return;
+    }
+    formState.startDate = startInput.value;
+    var dates = Array.from(new Set(formState.dates.filter(isValidYmd))).sort();
+    if(dates.length === 0) dates = [formState.startDate];
+    if(dates.length > MAX_DAYS) dates = dates.slice(0, MAX_DAYS);
+    var halfDay = !!formState.halfDay;
+
+    var now = Date.now();
+    var base = {
+      site: site,
+      equip: String(formState.equip || '').trim(),
+      amount: Math.max(0, Math.round(Number(formState.amount) || 0)),
+      dates: dates,
+      days: dates.length - (halfDay ? 0.5 : 0),
+      halfDay: halfDay,
+      startDate: dates[0],
+      status: STATUS_KEYS.indexOf(formState.status) >= 0 ? formState.status : 'none',
+      memo: String(formState.memo || '').trim()
+    };
+
+    var fromDay = formState.fromDay;
+    var editId = formState.editId;
+
+    if(editId){
+      var job = null;
+      for(var i = 0; i < state.jobs.length; i++){
+        if(state.jobs[i].id === editId){ job = state.jobs[i]; break; }
+      }
+      if(!job){ toast('공사를 찾을 수 없어요'); return; }
+      Object.assign(job, base, { updatedAt: now, sample: false });
+      persist();
+      var sd = parseYmd(dates[0]);
+      viewYear = sd.getFullYear();
+      viewMonth = sd.getMonth();
+      formState = null;
+      if(fromDay){
+        sheetCtx = { type: 'day', date: dates.indexOf(fromDay) >= 0 ? fromDay : dates[0] };
+        renderSheet(true);
+      } else {
+        closeSheet();
+      }
+      renderAll();
+      toast('공사를 수정했어요');
+    } else {
+      state.jobs.push(Object.assign({ id: uid(), sample: false, createdAt: now, updatedAt: now }, base));
+      persist();
+      var sd2 = parseYmd(dates[0]);
+      viewYear = sd2.getFullYear();
+      viewMonth = sd2.getMonth();
+      formState = null;
+      if(fromDay){
+        sheetCtx = { type: 'day', date: dates[0] };
+        renderSheet(true);
+      } else {
+        closeSheet();
+      }
+      renderAll();
+      var newDays = dates.length - (halfDay ? 0.5 : 0);
+      toast(dates.length >= 2
+        ? ('달력 ' + dates.length + '칸에 ' + fmtDays(newDays) + '일 공사를 만들었어요')
+        : (halfDay ? '반나절(0.5일) 공사를 만들었어요' : '공사를 만들었어요'));
+    }
+  }
+
+  /* ---------- settings sheet ---------- */
+  function settingsSheetHtml(){
+    var sampleCount = 0;
+    var sampleDays = 0;
+    for(var i = 0; i < state.jobs.length; i++){
+      if(state.jobs[i].sample){ sampleCount++; sampleDays += state.jobs[i].dates.length; }
+    }
+    var totalCells = 0;
+    var totalDays = 0;
+    state.jobs.forEach(function(j){ totalCells += j.dates.length; totalDays += jobDays(j); });
+
+    return '<div class="sheet-grab"></div>' +
+      '<div class="sheet-head">' +
+        '<div class="sheet-head-text">' +
+          '<div class="sheet-title">설정 · 백업</div>' +
+          '<div class="sheet-sub">공사 ' + state.jobs.length + '건 · 총 ' + fmtDays(totalDays) + '일 · 달력 ' + totalCells + '칸 저장됨</div>' +
+        '</div>' +
+        '<button type="button" class="close-btn" data-act="close-sheet" aria-label="닫기">✕</button>' +
+      '</div>' +
+      '<div class="sheet-body settings-body solo">' +
+
+        '<section class="set-sec">' +
+          '<div class="set-title">표시 설정</div>' +
+          '<label class="toggle-row">' +
+            '<div>' +
+              '<div class="toggle-label">하루일(1일) 일수 숨기기</div>' +
+              '<div class="toggle-desc">켜면 정확히 <b>1일</b>인 공사만 노란 일수 번호를 숨겨요. <b>0.5 반나절</b>·1.5일·2.5일은 항상 표시돼요.</div>' +
+            '</div>' +
+            '<input type="checkbox" id="hideOneDayChk"' + (state.settings.hideOneDay ? ' checked' : '') + '>' +
+            '<span class="switch"></span>' +
+          '</label>' +
+        '</section>' +
+
+        '<section class="set-sec">' +
+          '<div class="set-title">백업 · 내보내기</div>' +
+          '<div class="set-btns">' +
+            '<button type="button" class="menu-btn" data-act="backup-json"><span class="mi">💾</span><span class="mt"><b>백업 저장 (JSON)</b><small>모든 공사·설정을 파일 1개로 보관</small></span></button>' +
+            '<button type="button" class="menu-btn" data-act="restore-trigger"><span class="mi">📂</span><span class="mt"><b>백업 복원 (JSON)</b><small>전에 저장한 백업 파일 불러오기</small></span></button>' +
+            '<button type="button" class="menu-btn" data-act="csv-month"><span class="mi">📊</span><span class="mt"><b>이번 달 CSV 내보내기</b><small>' + viewYear + '년 ' + (viewMonth + 1) + '월 · 엑셀에서 바로 열림 (공사 1건=1줄)</small></span></button>' +
+            '<button type="button" class="menu-btn" data-act="csv-all"><span class="mi">📊</span><span class="mt"><b>전체 CSV 내보내기</b><small>전체 공사 ' + state.jobs.length + '건 · 엑셀에서 바로 열림</small></span></button>' +
+          '</div>' +
+        '</section>' +
+
+        '<section class="set-sec">' +
+          '<div class="set-title">예시 · 초기화</div>' +
+          '<div class="set-btns">' +
+            '<button type="button" class="menu-btn" data-act="add-examples"' + (sampleCount ? ' disabled' : '') + '><span class="mi">✨</span><span class="mt"><b>예시 넣어보기</b><small>' + (sampleCount ? '이미 예시 공사가 들어 있어요' : '이번 달에 예시 공사 4건(16칸) 추가') + '</small></span></button>' +
+            '<button type="button" class="menu-btn" data-act="clear-examples"' + (sampleCount ? '' : ' disabled') + '><span class="mi">🧹</span><span class="mt"><b>예시 지우기</b><small>' + (sampleCount ? ('예시 공사 ' + sampleCount + '건(' + sampleDays + '칸)만 삭제') : '지울 예시 공사가 없어요') + '</small></span></button>' +
+            '<button type="button" class="menu-btn danger" data-act="clear-all"' + (state.jobs.length ? '' : ' disabled') + '><span class="mi">🗑️</span><span class="mt"><b>전체 공사 삭제</b><small>직접 입력한 공사까지 모두 삭제</small></span></button>' +
+          '</div>' +
+        '</section>' +
+
+        '<div class="info-box">' +
+          '<b>저장 위치 안내</b><br>' +
+          '데이터는 이 브라우저의 <code>localStorage</code>에만 자동 저장돼요. 인터넷 서버로는 아무것도 보내지 않습니다.<br>' +
+          '· 브라우저 방문 기록/데이터를 지우면 공사도 사라져요. <b>가끔 [백업 저장]</b>해 두세요.<br>' +
+          '· 다른 기기·다른 브라우저에서는 [백업 저장] → [백업 복원]으로 옮겨요.<br>' +
+          '· HTML 파일 자체에는 공사가 저장되지 않아요. 파일을 다른 곳으로 복사해도 데이터는 따라오지 않으니 <b>JSON 백업</b>으로 옮겨 주세요.<br>' +
+          '· 아이폰 [파일] 앱의 미리보기 화면에서는 JavaScript·저장·다운로드가 막힐 수 있어요. 사파리나 HTML 실행이 되는 뷰어 앱에서 열어 주세요.' +
+        '</div>' +
+
+      '</div>';
+  }
+
+  /* =========================================================
+     actions : job status / copy / delete
+     ========================================================= */
+  function setJobStatus(jobId, status){
+    if(STATUS_KEYS.indexOf(status) < 0) return;
+    var job = null;
+    for(var i = 0; i < state.jobs.length; i++){
+      if(state.jobs[i].id === jobId){ job = state.jobs[i]; break; }
+    }
+    if(!job) return;
+    if(job.status === status){ toast("이미 '" + STATUS[status].label + "' 상태예요"); return; }
+    job.status = status;
+    job.updatedAt = Date.now();
+    persist();
+    if(sheetCtx && sheetCtx.type === 'day') renderSheet(false);
+    renderAll();
+    var d = fmtDays(jobDays(job));
+    var colorWord = status === 'issued' ? '초록' : (status === 'paid' ? '빨강' : '검정');
+    toast(job.dates.length >= 2
+      ? (STATUS[status].label + ' · ' + d + '일 전체 ' + colorWord + '으로 변경')
+      : (STATUS[status].label + ' · ' + d + '일 ' + colorWord + '으로 변경'));
+  }
+
+  function copyJobNext(jobId){
+    var job = null;
+    for(var i = 0; i < state.jobs.length; i++){
+      if(state.jobs[i].id === jobId){ job = state.jobs[i]; break; }
+    }
+    if(!job) return;
+    var first = parseYmd(job.dates[0]);
+    var last = parseYmd(job.dates[job.dates.length - 1]);
+    var shift = diffDays(first, addDays(last, 1));
+    var newDates = job.dates.map(function(ds){ return ymd(addDays(parseYmd(ds), shift)); });
+    var now = Date.now();
+    var copy = {
+      id: uid(), site: job.site, equip: job.equip, amount: job.amount,
+      dates: newDates, days: newDates.length - (job.halfDay ? 0.5 : 0), halfDay: !!job.halfDay,
+      startDate: newDates[0],
+      status: job.status, memo: job.memo, sample: false, createdAt: now, updatedAt: now
+    };
+    state.jobs.push(copy);
+    persist();
+    var sd = parseYmd(newDates[0]);
+    if(sd.getFullYear() !== viewYear || sd.getMonth() !== viewMonth){
+      viewYear = sd.getFullYear();
+      viewMonth = sd.getMonth();
+    }
+    renderAll();
+    var rangeText = newDates.length > 1
+      ? (fmtDateLong(newDates[0]) + ' ~ ' + fmtDateLong(newDates[newDates.length - 1]))
+      : fmtDateLong(newDates[0]);
+    toast(rangeText + '로 공사 전체를 복사했어요');
+  }
+
+  function askDeleteJob(jobId, dateStr){
+    var job = null;
+    for(var i = 0; i < state.jobs.length; i++){
+      if(state.jobs[i].id === jobId){ job = state.jobs[i]; break; }
+    }
+    if(!job) return;
+    var n = job.dates.length;
+    var fromDay = dateStr || (formState && formState.fromDay) || null;
+    showConfirm(
+      '공사 삭제',
+      job.site + ' · ' + fmtWon(job.amount) + '\n달력 ' + n + '칸(총 ' + fmtDays(jobDays(job)) + '일 · ' + dateRangeLabel(job.dates) + ')을 모두 삭제할까요?\n되돌릴 수 없어요.',
+      '삭제', true,
+      function(){
+        state.jobs = state.jobs.filter(function(j){ return j.id !== jobId; });
+        persist();
+        formState = null;
+        if(fromDay){
+          sheetCtx = { type: 'day', date: fromDay };
+          renderSheet(true);
+        } else {
+          closeSheet();
+        }
+        renderAll();
+        toast('공사를 삭제했어요');
+      }
+    );
+  }
+
+  /* =========================================================
+     actions : filter / search
+     ========================================================= */
+  function resetFilter(){
+    filterStatus = 'all';
+    searchQuery = '';
+    var si = document.getElementById('searchInput');
+    if(si) si.value = '';
+    var sc = document.getElementById('searchClear');
+    if(sc) sc.hidden = true;
+    renderAll();
+  }
+  function clearSearch(){
+    searchQuery = '';
+    var si = document.getElementById('searchInput');
+    if(si) si.value = '';
+    var sc = document.getElementById('searchClear');
+    if(sc) sc.hidden = true;
+    renderAll();
+  }
+  function onSearchInput(e){
+    searchQuery = String(e.target.value || '').trim();
+    var sc = document.getElementById('searchClear');
+    if(sc) sc.hidden = !e.target.value;
+    renderAll();
+  }
+  function applySiteFilter(site){
+    filterStatus = 'all';
+    searchQuery = site;
+    var si = document.getElementById('searchInput');
+    if(si) si.value = site;
+    var sc = document.getElementById('searchClear');
+    if(sc) sc.hidden = false;
+    closeSheet();
+    renderAll();
+    scrollTopSmooth();
+    toast("'" + site + "' 같은 달 합계를 표시해요");
+  }
+
+  function shiftMonth(delta){
+    var d = new Date(viewYear, viewMonth + delta, 1);
+    viewYear = d.getFullYear();
+    viewMonth = d.getMonth();
+    renderAll();
+  }
+  function goToday(){
+    var now = new Date();
+    viewYear = now.getFullYear();
+    viewMonth = now.getMonth();
+    renderAll();
+    scrollTopSmooth();
+  }
+
+  /* =========================================================
+     examples
+     ========================================================= */
+  function buildSampleJobs(){
+    var now = new Date();
+    var y = now.getFullYear();
+    var m = now.getMonth();
+    var ts = Date.now();
+    function mk(day, site, equip, amount, days, status, memo){
+      var dates = consecutiveDates(ymd(new Date(y, m, day)), days);
+      return {
+        id: uid(), site: site, equip: equip, amount: amount,
+        dates: dates, days: dates.length, startDate: dates[0],
+        status: status, memo: memo || '', sample: true,
+        createdAt: ts, updatedAt: ts
+      };
+    }
+    return [
+      mk(1,  '서초동 대수선공사', '017', 8000000, 10, 'paid',   '10일 연속 · 1공수 80만 원'),
+      mk(14, '마천동 주택철거',   '008', 1600000, 2,  'issued', '2일 작업'),
+      mk(21, '여의도 사무실철거', '035', 2400000, 3,  'none',   '계산서 발급 전'),
+      mk(26, '신림동 상가철거',   '017', 800000,  1,  'paid',   '하루일')
+    ];
+  }
+
+  function addExamples(){
+    if(state.jobs.some(function(j){ return j.sample; })){
+      toast('이미 예시 공사가 들어 있어요');
+      return;
+    }
+    var samples = buildSampleJobs();
+    state.jobs = state.jobs.concat(samples);
+    persist();
+    var now = new Date();
+    viewYear = now.getFullYear();
+    viewMonth = now.getMonth();
+    closeSheet();
+    renderAll();
+    scrollTopSmooth();
+    toast('예시 공사 4건을 넣었어요. 날짜 칸을 눌러 보세요!');
+  }
+
+  function askClearExamples(){
+    var samples = state.jobs.filter(function(j){ return j.sample; });
+    if(!samples.length){ toast('지울 예시 공사가 없어요'); return; }
+    var days = 0;
+    samples.forEach(function(j){ days += j.dates.length; });
+    showConfirm(
+      '예시 지우기',
+      '예시 공사 ' + samples.length + '건(' + days + '칸)만 삭제합니다.\n직접 입력한 공사는 그대로 남아요.',
+      '예시 지우기', true,
+      function(){
+        state.jobs = state.jobs.filter(function(j){ return !j.sample; });
+        persist();
+        renderAll();
+        if(sheetCtx && sheetCtx.type === 'settings') renderSheet(false);
+        toast('예시 공사를 지웠어요');
+      }
+    );
+  }
+
+  function askClearAll(){
+    if(!state.jobs.length) return;
+    var n = state.jobs.length;
+    showConfirm(
+      '전체 공사 삭제',
+      '공사 ' + n + '건을 모두 삭제합니다. 되돌릴 수 없어요.\n먼저 [백업 저장]을 권해요.',
+      '전체 삭제', true,
+      function(){
+        state.jobs = [];
+        persist();
+        sheetCtx = { type: 'settings' };
+        formState = null;
+        renderAll();
+        renderSheet(true);
+        toast('모든 공사를 삭제했어요');
+      }
+    );
+  }
+
+  /* =========================================================
+     backup / restore / csv
+     ========================================================= */
+  function downloadFile(filename, content, mime){
+    try{
+      var blob = new Blob([content], { type: mime });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){
+        try{ a.remove(); URL.revokeObjectURL(url); }catch(e){}
+      }, 3000);
+      return true;
+    }catch(e){
+      toast('다운로드를 시작하지 못했어요');
+      return false;
+    }
+  }
+
+  function exportJSON(){
+    var payload = {
+      app: APP_ID, version: VERSION, exportedAt: new Date().toISOString(),
+      settings: state.settings, jobs: state.jobs
+    };
+    var name = '현서중기_달력백업_' + ymd(new Date()) + '.json';
+    if(downloadFile(name, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8')){
+      toast(state.jobs.length ? ('백업 파일(공사 ' + state.jobs.length + '건)을 저장했어요') : '빈 백업 파일을 저장했어요');
+    }
+  }
+
+  function csvEscape(v){
+    return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  }
+  function exportCSV(scope){
+    var jobs = scope === 'month' ? jobsInMonth(viewYear, viewMonth) : state.jobs.slice();
+    jobs.sort(function(a, b){
+      return String(a.dates[0]).localeCompare(String(b.dates[0])) || (a.createdAt || 0) - (b.createdAt || 0);
+    });
+    if(!jobs.length){ toast('내보낼 공사가 없어요'); return; }
+    var head = ['시작일', '종료일', '공사일수', '작업날짜', '현장명', '장비명', '사용금액(원)', '상태', '메모'];
+    var lines = [head.map(csvEscape).join(',')];
+    jobs.forEach(function(j){
+      var statusLabel = STATUS[j.status] ? STATUS[j.status].label : '미발급';
+      var halfTail = !!j.halfDay;
+      var dateList = j.dates.map(function(ds, i){
+        return (halfTail && i === j.dates.length - 1) ? (ds + '(반나절 0.5)') : ds;
+      }).join(' / ');
+      var cells = [
+        csvEscape(j.dates[0]),
+        csvEscape(j.dates[j.dates.length - 1]),
+        fmtDays(jobDays(j)),
+        csvEscape(dateList),
+        csvEscape(j.site),
+        csvEscape(j.equip),
+        String(Math.round(Number(j.amount) || 0)),
+        csvEscape(statusLabel),
+        csvEscape(j.memo)
+      ];
+      lines.push(cells.join(','));
+    });
+    var csv = '\uFEFF' + lines.join('\r\n') + '\r\n';
+    var name = scope === 'month'
+      ? ('현서중기_장부_' + viewYear + '-' + pad2(viewMonth + 1) + '.csv')
+      : '현서중기_장부_전체.csv';
+    if(downloadFile(name, csv, 'text/csv;charset=utf-8')){
+      toast((scope === 'month' ? ((viewMonth + 1) + '월') : '전체') + ' 공사 ' + jobs.length + '건을 CSV로 저장했어요');
+    }
+  }
+
+  function handleRestoreFile(e){
+    var input = e.target;
+    var file = input.files && input.files[0];
+    function reset(){ try{ input.value = ''; }catch(_){} }
+    if(!file){ reset(); return; }
+    var reader = new FileReader();
+    reader.onload = function(){
+      reset();
+      try{
+        var data = JSON.parse(String(reader.result));
+        var rawJobs;
+        if(Array.isArray(data)) rawJobs = data;
+        else if(data && Array.isArray(data.jobs)) rawJobs = data.jobs;
+        else if(data && Array.isArray(data.events)) rawJobs = legacyEventsToJobs(data.events);
+        else throw new Error('bad file');
+        var jobs = rawJobs.map(normalizeJob).filter(Boolean);
+        if(rawJobs.length > 0 && jobs.length === 0) throw new Error('bad rows');
+        showConfirm(
+          '백업 복원',
+          '백업 파일에서 공사 ' + jobs.length + '건을 불러옵니다.\n지금 저장된 공사 ' + state.jobs.length + '건은 이 내용으로 바뀝니다. 계속할까요?',
+          '복원', false,
+          function(){
+            state.jobs = jobs;
+            if(data && !Array.isArray(data) && data.settings && typeof data.settings.hideOneDay === 'boolean'){
+              state.settings.hideOneDay = data.settings.hideOneDay;
+            }
+            persist();
+            renderAll();
+            if(sheetCtx && sheetCtx.type === 'settings') renderSheet(false);
+            toast('백업 공사 ' + jobs.length + '건을 복원했어요');
+          }
+        );
+      }catch(err){
+        toast('백업 파일을 읽을 수 없어요. 이 앱에서 저장한 JSON인지 확인해 주세요.');
+      }
+    };
+    reader.onerror = function(){ reset(); toast('파일을 읽지 못했어요'); };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  /* =========================================================
+     confirm dialog
+     ========================================================= */
+  function showConfirm(title, message, okLabel, danger, cb){
+    confirmCb = cb || null;
+    setText('confirmTitle', title);
+    setText('confirmMsg', message);
+    var ok = document.getElementById('confirmOk');
+    if(ok){
+      ok.textContent = okLabel || '확인';
+      ok.classList.toggle('danger', !!danger);
+    }
+    var box = document.getElementById('confirmBackdrop');
+    if(box) box.hidden = false;
+  }
+  function closeConfirm(){
+    var box = document.getElementById('confirmBackdrop');
+    if(box) box.hidden = true;
+    confirmCb = null;
+  }
+  function confirmAccept(){
+    var cb = confirmCb;
+    var box = document.getElementById('confirmBackdrop');
+    if(box) box.hidden = true;
+    confirmCb = null;
+    if(cb) cb();
+  }
+
+  /* =========================================================
+     action dispatcher
+     ========================================================= */
+  function handleAction(act, el){
+    switch(act){
+      case 'prev-month': shiftMonth(-1); break;
+      case 'next-month': shiftMonth(1); break;
+      case 'go-today': goToday(); break;
+      case 'open-settings': openSettings(); break;
+      case 'top-add': openForm(null, defaultNewDate(), null); break;
+      case 'set-filter': {
+        var s = el.dataset.status;
+        filterStatus = (s === 'none' || s === 'issued' || s === 'paid') ? s : 'all';
+        renderAll();
+        break;
+      }
+      case 'reset-filter': resetFilter(); break;
+      case 'clear-search': clearSearch(); break;
+      case 'add-examples': addExamples(); break;
+      case 'close-sheet': closeSheet(); break;
+      case 'back-sheet': backFromForm(); break;
+      case 'day-add': {
+        if(sheetCtx && sheetCtx.type === 'day') openForm(null, sheetCtx.date, sheetCtx.date);
+        break;
+      }
+      case 'edit-job': {
+        var dateForEdit = el.dataset.date || (sheetCtx && sheetCtx.type === 'day' ? sheetCtx.date : null);
+        openForm(el.dataset.id, dateForEdit, dateForEdit);
+        break;
+      }
+      case 'delete-job': {
+        var dateForDel = el.dataset.date || (sheetCtx && sheetCtx.type === 'day' ? sheetCtx.date : null);
+        askDeleteJob(el.dataset.id, dateForDel);
+        break;
+      }
+      case 'copy-job': copyJobNext(el.dataset.id); break;
+      case 'job-status': setJobStatus(el.dataset.id, el.dataset.status); break;
+      case 'filter-site': applySiteFilter(el.dataset.site || ''); break;
+      case 'pick-site': {
+        if(!formState) break;
+        var v = el.dataset.site || '';
+        formState.site = v;
+        var inp = document.getElementById('f-site');
+        if(inp) inp.value = v;
+        $$('.pick-chip[data-act="pick-site"]').forEach(function(b){ b.classList.toggle('active', b.dataset.site === v); });
+        break;
+      }
+      case 'pick-equip': {
+        if(!formState) break;
+        setFormEquip(el.dataset.equip || '');
+        break;
+      }
+      case 'days-dec': stepDays(-0.5); break;
+      case 'days-inc': stepDays(0.5); break;
+      case 'days-half': applyFormDays(0.5); break;
+      case 'days-plus1': stepDays(1); break;
+      case 'quick-date': {
+        if(!formState) break;
+        var qd = el.dataset.date;
+        if(!isValidYmd(qd)) break;
+        formState.startDate = qd;
+        formState.dates = consecutiveDates(qd, formState.dates.length || 1);
+        rerenderFormDates();
+        break;
+      }
+      case 'date-remove': {
+        if(!formState) break;
+        var rd = el.dataset.date;
+        if(formState.dates.length <= 1){ toast('작업 날짜는 최소 1일은 있어야 해요'); break; }
+        formState.dates = formState.dates.filter(function(d){ return d !== rd; });
+        formState.startDate = formState.dates[0];
+        rerenderFormDates();
+        toast(fmtDateLong(rd) + '을(를) 뺐어요');
+        break;
+      }
+      case 'date-add': {
+        if(!formState) break;
+        var addInp = document.querySelector('[data-f="addDate"]');
+        var ad = addInp ? addInp.value : '';
+        if(!isValidYmd(ad)){ toast('추가할 날짜를 골라 주세요'); break; }
+        if(formState.dates.indexOf(ad) >= 0){ toast('이미 들어 있는 날짜예요'); break; }
+        if(formState.dates.length >= MAX_DAYS){ toast('공사일수는 최대 ' + MAX_DAYS + '일까지 넣을 수 있어요'); break; }
+        formState.dates = formState.dates.concat(ad).sort();
+        formState.startDate = formState.dates[0];
+        rerenderFormDates();
+        if(addInp) addInp.value = '';
+        toast(fmtDateLong(ad) + '을(를) 추가했어요');
+        break;
+      }
+      case 'form-status': {
+        if(!formState) break;
+        setFormStatus(el.dataset.status);
+        break;
+      }
+      case 'form-save': saveForm(); break;
+      case 'form-cancel': backFromForm(); break;
+      case 'backup-json': exportJSON(); break;
+      case 'restore-trigger': {
+        var rf = document.getElementById('restoreFile');
+        if(rf) rf.click();
+        break;
+      }
+      case 'csv-month': exportCSV('month'); break;
+      case 'csv-all': exportCSV('all'); break;
+      case 'clear-examples': askClearExamples(); break;
+      case 'clear-all': askClearAll(); break;
+      case 'confirm-cancel': closeConfirm(); break;
+      case 'confirm-ok': confirmAccept(); break;
+      default: break;
+    }
+  }
+
+  /* =========================================================
+     global event wiring
+     ========================================================= */
+  function onDocClick(e){
+    var t = e.target;
+    if(!t || t.nodeType !== 1) return;
+
+    var sb = document.getElementById('sheetBackdrop');
+    if(t === sb){ closeSheet(); return; }
+    var cb = document.getElementById('confirmBackdrop');
+    if(t === cb){ closeConfirm(); return; }
+
+    var actEl = t.closest('[data-act]');
+    if(actEl){ handleAction(actEl.dataset.act, actEl); return; }
+
+    var cell = t.closest('.cell[data-date]');
+    if(cell){ openDay(cell.dataset.date); return; }
+  }
+
+  function onDocInput(e){
+    var t = e.target;
+    if(!t || t.nodeType !== 1) return;
+
+    if(t.id === 'searchInput'){ onSearchInput(e); return; }
+
+    var f = t.dataset ? t.dataset.f : null;
+    if(!formState || !f) return;
+
+    if(f === 'amount'){
+      var digits = String(t.value || '').replace(/[^\d]/g, '').slice(0, 12);
+      var num = digits ? Number(digits) : 0;
+      formState.amount = num;
+      var formatted = digits ? num.toLocaleString('ko-KR') : '';
+      if(t.value !== formatted) t.value = formatted;
+    } else if(f === 'site'){
+      formState.site = t.value;
+      var trimmed = String(t.value || '').trim();
+      $$('.pick-chip[data-act="pick-site"]').forEach(function(b){ b.classList.toggle('active', b.dataset.site === trimmed); });
+    } else if(f === 'equip'){
+      formState.equip = t.value;
+      var ev = String(t.value || '').trim();
+      $$('.equip-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.equip === ev); });
+      $$('.pick-chip[data-act="pick-equip"]').forEach(function(b){ b.classList.toggle('active', b.dataset.equip === ev); });
+    } else if(f === 'memo'){
+      formState.memo = t.value;
+    }
+  }
+
+  function onDocChange(e){
+    var t = e.target;
+    if(!t || t.nodeType !== 1) return;
+
+    if(t.id === 'hideOneDayChk'){
+      state.settings.hideOneDay = !!t.checked;
+      persist();
+      renderAll();
+      toast(t.checked ? '1일 공사는 일수 번호를 숨길게요' : '1일 공사도 일수 번호를 표시할게요');
+      return;
+    }
+    if(t.id === 'restoreFile'){ handleRestoreFile(e); return; }
+
+    var f = t.dataset ? t.dataset.f : null;
+    if(!formState || !f) return;
+
+    if(f === 'startDate'){
+      if(isValidYmd(t.value)){
+        formState.startDate = t.value;
+        formState.dates = consecutiveDates(formState.startDate, formState.dates.length || 1);
+        rerenderFormDates();
+      }
+    } else if(f === 'days'){
+      var rawDaysVal = parseFloat(String(t.value || '').replace(',', '.'));
+      if(!isFinite(rawDaysVal) || rawDaysVal <= 0){
+        t.value = fmtDays(formDays(formState));
+        return;
+      }
+      applyFormDays(rawDaysVal);
+      t.value = fmtDays(formDays(formState));
+    }
+  }
+
+  function onDocKeydown(e){
+    if(e.key !== 'Enter' && e.key !== ' ') return;
+    var t = e.target;
+    if(t && t.nodeType === 1 && t.classList && t.classList.contains('cell')){
+      e.preventDefault();
+      openDay(t.dataset.date);
+    }
+  }
+
+  function init(){
+    loadState();
+    document.addEventListener('click', onDocClick);
+    document.addEventListener('input', onDocInput);
+    document.addEventListener('change', onDocChange);
+    document.addEventListener('keydown', onDocKeydown);
+    renderAll();
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
