@@ -3,7 +3,7 @@
  *       네트워크 실패 시 캐시 폴백. 내비게이션 실패 시 ./index.html 폴백.
  * 데이터는 localStorage에만 있으므로 이 파일은 정적 자산만 다룹니다.
  */
-const CACHE_NAME = 'hyunseo-calendar-v12';
+const CACHE_NAME = 'hyunseo-calendar-v13';
 const PRECACHE_URLS = [
   './',
   './index.html',

@@ -126,8 +126,15 @@
     background:var(--card-2); border-radius:14px; padding:10px 12px;
     border:1px solid var(--line); border-left:4px solid #6b7280;
     display:flex; flex-direction:column; gap:2px; min-width:0;
+    width:100%; text-align:left; font:inherit; color:inherit;
+    cursor:pointer; position:relative; -webkit-appearance:none; appearance:none;
+    transition:transform .08s ease, background .12s ease, border-color .12s ease;
   }
+  .mini-card:active{transform:scale(.985); background:#1f2227; border-top-color:#34373d; border-right-color:#34373d; border-bottom-color:#34373d;}
+  .mini-card:focus-visible{outline:2px solid var(--blue); outline-offset:1px;}
   .mini-top{display:flex; justify-content:space-between; align-items:center; gap:4px;}
+  .mini-right{display:inline-flex; align-items:center; gap:2px; flex:0 0 auto;}
+  .mini-chev{font-size:15px; line-height:1; font-weight:900; color:#6b7280; margin:-1px -2px 0 1px;}
   .mini-label{font-size:11.5px; color:var(--muted); font-weight:700; display:flex; align-items:center; gap:5px; white-space:nowrap;}
   .mini-cnt{font-size:11px; color:#9ca3af; font-weight:700; white-space:nowrap;}
   .mini-amt{font-size:17px; font-weight:800; letter-spacing:-.4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text);}
@@ -141,6 +148,60 @@
   .sw.blue{background:#3b82f6;} .sw.none{background:#6b7280;}
   .sw.issued{background:#22c55e;} .sw.paid{background:#ef4444;}
   .sw.yellow{background:#f6e08a;} .sw.unpaid{background:#f59e0b;}
+
+  /* ---------- summary detail sheet ---------- */
+  .sum-tabs-wrap{flex:0 0 auto; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--card-2);}
+  .sum-tabs{display:grid; grid-template-columns:1fr 1fr; gap:6px;}
+  .sum-tab{
+    height:40px; border-radius:10px; border:1.5px solid var(--line-strong); background:#1f2126;
+    font-size:13px; font-weight:900; color:#d1d5db; padding:0 4px;
+    display:flex; align-items:center; justify-content:center; white-space:nowrap;
+    transition:background .12s, border-color .12s, color .12s, transform .08s;
+  }
+  .sum-tab.active{background:var(--blue); border-color:var(--blue); color:#fff; box-shadow:0 3px 8px rgba(37,99,235,.25);}
+  .sum-tab:active{transform:scale(.985);}
+  .sum-tab:focus-visible{outline:2px solid var(--blue); outline-offset:1px;}
+  .sum-body{padding-top:10px;}
+  .sum-list{display:flex; flex-direction:column; gap:7px;}
+  .sum-row{
+    display:flex; flex-direction:column; gap:3px; width:100%; min-width:0;
+    border:1px solid var(--line); border-left:4px solid #6b7280; background:#1a1c20;
+    border-radius:12px; padding:9px 11px 9px 10px;
+    text-align:left; font:inherit; color:var(--text); cursor:pointer;
+    -webkit-appearance:none; appearance:none;
+    transition:background .12s, transform .08s;
+  }
+  .sum-row.st-issued{border-left-color:var(--green);}
+  .sum-row.st-paid{border-left-color:var(--red);}
+  .sum-row:active{background:#23262c; transform:scale(.992);}
+  .sum-row:focus-visible{outline:2px solid var(--blue); outline-offset:1px;}
+  .sum-row-top{display:flex; align-items:center; gap:6px; min-width:0;}
+  .sum-num{flex:0 0 auto; min-width:17px; font-size:12.5px; font-weight:900; color:var(--amber-soft); letter-spacing:-.2px;}
+  .sum-date{flex:1; min-width:0; font-size:12px; font-weight:800; color:#cbd5e1; letter-spacing:-.1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .sum-badge{
+    flex:0 0 auto; display:inline-flex; align-items:center; gap:4px;
+    font-size:10.5px; font-weight:900; padding:2px 7px; border-radius:999px; white-space:nowrap; line-height:1.35;
+  }
+  .sum-badge.st-none{background:#2a2d33; color:#cbd5e1;}
+  .sum-badge.st-issued{background:var(--green-bg); color:var(--green-soft);}
+  .sum-badge.st-paid{background:var(--red-bg); color:var(--red-soft);}
+  .sum-badge .sw{width:7px; height:7px;}
+  .sum-row-main{display:flex; align-items:baseline; gap:8px; min-width:0;}
+  .sum-site{flex:1; min-width:0; font-size:14.5px; font-weight:900; line-height:1.32; color:var(--text); word-break:keep-all; overflow-wrap:anywhere;}
+  .sum-amount{flex:0 0 auto; font-size:14.5px; font-weight:900; letter-spacing:-.3px; color:#fff; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums;}
+  .sum-row-sub{display:flex; flex-wrap:wrap; align-items:center; gap:2px 6px; font-size:11.5px; font-weight:700; color:var(--muted); line-height:1.35;}
+  .sum-row-sub b{color:#cbd5e1; font-weight:800;}
+  .sum-empty{padding:34px 8px 26px; text-align:center; color:var(--muted); font-size:14px; font-weight:800; line-height:1.6;}
+  .sum-empty-ico{font-size:28px; margin-bottom:6px; opacity:.9;}
+  .sum-empty-sub{margin-top:4px; font-size:12px; font-weight:600; color:#6b7280;}
+  .sum-foot{display:flex; align-items:baseline; justify-content:space-between; gap:10px;}
+  .sum-foot-cnt{font-size:13px; font-weight:800; color:var(--muted); white-space:nowrap;}
+  .sum-foot-total{font-size:13px; font-weight:800; color:var(--muted); text-align:right; white-space:nowrap;}
+  .sum-foot-total b{font-size:19px; font-weight:900; letter-spacing:-.4px; margin-left:4px; font-variant-numeric:tabular-nums;}
+  .sum-foot-total.st-unpaid b{color:var(--amber-soft);}
+  .sum-foot-total.st-issued b{color:var(--green-soft);}
+  .sum-foot-total.st-paid b{color:var(--red-soft);}
+  .sum-foot-total.st-none b{color:#e5e7eb;}
 
   /* ---------- filters ---------- */
   .filters{margin-top:10px; display:flex; flex-direction:column; gap:8px;}
@@ -727,24 +788,24 @@
       <div class="total-sub" id="sumTotalSub">작업 0일</div>
     </div>
     <div class="summary-grid">
-      <div class="mini-card paid">
-        <div class="mini-top"><span class="mini-label"><i class="sw paid"></i>수금완료</span><span class="mini-cnt" id="sumPaidCnt">0건</span></div>
-        <div class="mini-amt" id="sumPaid">0원</div>
-      </div>
-      <div class="mini-card unpaid">
-        <div class="mini-top"><span class="mini-label"><i class="sw unpaid"></i>미수금</span><span class="mini-cnt" id="sumUnpaidCnt">0건</span></div>
-        <div class="mini-amt" id="sumUnpaid">0원</div>
-        <div class="mini-sub" id="sumUnpaidTotal">(총 누계 0원)</div>
-      </div>
-      <div class="mini-card none">
-        <div class="mini-top"><span class="mini-label"><i class="sw none"></i>미발급</span><span class="mini-cnt" id="sumNoneCnt">0건</span></div>
-        <div class="mini-amt" id="sumNone">0원</div>
-      </div>
-      <div class="mini-card issued">
-        <div class="mini-top"><span class="mini-label"><i class="sw issued"></i>계산서 발급</span><span class="mini-cnt" id="sumIssuedCnt">0건</span></div>
-        <div class="mini-amt" id="sumIssued">0원</div>
-        <div class="mini-sub" id="sumIssuedTotal">(총 누계 0원)</div>
-      </div>
+      <button type="button" class="mini-card paid" data-act="open-summary" data-summary="paid" aria-label="수금완료 상세 내역 보기">
+        <span class="mini-top"><span class="mini-label"><i class="sw paid"></i>수금완료</span><span class="mini-right"><span class="mini-cnt" id="sumPaidCnt">0건</span><span class="mini-chev" aria-hidden="true">›</span></span></span>
+        <span class="mini-amt" id="sumPaid">0원</span>
+      </button>
+      <button type="button" class="mini-card unpaid" data-act="open-summary" data-summary="unpaid" aria-label="미수금 상세 내역 보기">
+        <span class="mini-top"><span class="mini-label"><i class="sw unpaid"></i>미수금</span><span class="mini-right"><span class="mini-cnt" id="sumUnpaidCnt">0건</span><span class="mini-chev" aria-hidden="true">›</span></span></span>
+        <span class="mini-amt" id="sumUnpaid">0원</span>
+        <span class="mini-sub" id="sumUnpaidTotal">(총 누계 0원)</span>
+      </button>
+      <button type="button" class="mini-card none" data-act="open-summary" data-summary="none" aria-label="미발급 상세 내역 보기">
+        <span class="mini-top"><span class="mini-label"><i class="sw none"></i>미발급</span><span class="mini-right"><span class="mini-cnt" id="sumNoneCnt">0건</span><span class="mini-chev" aria-hidden="true">›</span></span></span>
+        <span class="mini-amt" id="sumNone">0원</span>
+      </button>
+      <button type="button" class="mini-card issued" data-act="open-summary" data-summary="issued" aria-label="계산서 발급 상세 내역 보기">
+        <span class="mini-top"><span class="mini-label"><i class="sw issued"></i>계산서 발급</span><span class="mini-right"><span class="mini-cnt" id="sumIssuedCnt">0건</span><span class="mini-chev" aria-hidden="true">›</span></span></span>
+        <span class="mini-amt" id="sumIssued">0원</span>
+        <span class="mini-sub" id="sumIssuedTotal">(총 누계 0원)</span>
+      </button>
     </div>
   </section>
 
@@ -1300,7 +1361,14 @@
   /* =========================================================
      render : sheet (day / form / settings)
      ========================================================= */
-  function openDay(dateStr){
+  function openSummary(kind, scope){
+    if(!SUMMARY_META[kind]) return;
+    sheetCtx = { type: 'summary', kind: kind, scope: scope === 'all' || scope === 'month' ? scope : SUMMARY_META[kind].defaultScope };
+    formState = null;
+    clearInvoiceState();
+    renderSheet(true);
+  }
+  function openDay(dateStr, fromSummary){
     var d = parseYmd(dateStr);
     if(isNaN(d.getTime())) return;
     if(d.getFullYear() !== viewYear || d.getMonth() !== viewMonth){
@@ -1309,6 +1377,9 @@
       renderAll();
     }
     sheetCtx = { type: 'day', date: dateStr };
+    if(fromSummary && SUMMARY_META[fromSummary.kind]){
+      sheetCtx.fromSummary = { kind: fromSummary.kind, scope: fromSummary.scope === 'all' ? 'all' : 'month' };
+    }
     formState = null;
     clearInvoiceState();
     renderSheet(true);
@@ -1333,6 +1404,12 @@
   }
   function goBackSheet(){
     if(!sheetCtx) return;
+    if(sheetCtx.type === 'day' && sheetCtx.fromSummary){
+      var bf = sheetCtx.fromSummary;
+      sheetCtx = { type: 'summary', kind: bf.kind, scope: bf.scope };
+      renderSheet(true);
+      return;
+    }
     if(sheetCtx.type === 'invoice'){
       var d = invoiceState && invoiceState.fromDay;
       clearInvoiceState();
@@ -1375,6 +1452,7 @@
     else if(sheetCtx.type === 'form') sheet.innerHTML = formSheetHtml();
     else if(sheetCtx.type === 'settings') sheet.innerHTML = settingsSheetHtml();
     else if(sheetCtx.type === 'invoice') sheet.innerHTML = invoiceSheetHtml();
+    else if(sheetCtx.type === 'summary') sheet.innerHTML = summarySheetHtml();
 
     var newBody = sheet.querySelector('.sheet-body');
     if(newBody) newBody.scrollTop = resetScroll ? 0 : prevScroll;
@@ -1408,6 +1486,7 @@
 
     return '<div class="sheet-grab"></div>' +
       '<div class="sheet-head">' +
+        (sheetCtx && sheetCtx.type === 'day' && sheetCtx.fromSummary ? '<button type="button" class="back-btn" data-act="back-sheet" aria-label="뒤로">‹</button>' : '') +
         '<div class="sheet-head-text">' +
           '<div class="sheet-title">' + yPrefix + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 <span class="wd ' + wdCls + '">' + WD[d.getDay()] + '요일</span></div>' +
           '<div class="sheet-sub">' + esc(sub) + '</div>' +
@@ -1476,6 +1555,126 @@
         '<button type="button" class="ghost-btn danger" data-act="delete-job" data-id="' + esc(job.id) + '" data-date="' + esc(dateStr) + '">삭제</button>' +
       '</div>' +
     '</div>';
+  }
+
+  /* ---------- summary detail sheet ---------- */
+  var SUMMARY_META = {
+    unpaid: { label: '미수금', defaultScope: 'all' },
+    issued: { label: '계산서 발급', defaultScope: 'all' },
+    paid:   { label: '수금완료', defaultScope: 'month' },
+    none:   { label: '미발급', defaultScope: 'month' }
+  };
+  function summaryJobMatch(job, kind){
+    var st = STATUS_KEYS.indexOf(job.status) >= 0 ? job.status : 'none';
+    if(kind === 'unpaid') return st !== 'paid';
+    if(kind === 'issued') return st === 'issued';
+    if(kind === 'paid') return st === 'paid';
+    if(kind === 'none') return st === 'none';
+    return false;
+  }
+  function summaryJobs(kind, scope){
+    var base = scope === 'month' ? jobsInMonth(viewYear, viewMonth) : state.jobs;
+    var out = base.filter(function(j){ return summaryJobMatch(j, kind); });
+    out.sort(function(a, b){
+      var a0 = a.dates.length ? a.dates[0] : '', b0 = b.dates.length ? b.dates[0] : '';
+      if(a0 !== b0) return a0 < b0 ? -1 : 1;
+      var a1 = a.dates.length ? a.dates[a.dates.length - 1] : '', b1 = b.dates.length ? b.dates[b.dates.length - 1] : '';
+      if(a1 !== b1) return a1 < b1 ? -1 : 1;
+      var ac = a.createdAt || 0, bc = b.createdAt || 0;
+      if(ac !== bc) return ac - bc;
+      return String(a.site).localeCompare(String(b.site));
+    });
+    return out;
+  }
+  function fmtDotDate(s){
+    var d = parseYmd(s);
+    if(isNaN(d.getTime())) return String(s || '');
+    return d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate());
+  }
+  function fmtJobPeriod(job){
+    if(!job.dates || !job.dates.length) return '';
+    var a = job.dates[0];
+    var b = job.dates[job.dates.length - 1];
+    if(a === b) return fmtDotDate(a);
+    var da = parseYmd(a), db = parseYmd(b);
+    var endTxt = da.getFullYear() === db.getFullYear()
+      ? (pad2(db.getMonth() + 1) + '.' + pad2(db.getDate()))
+      : fmtDotDate(b);
+    return fmtDotDate(a) + '~' + endTxt;
+  }
+  function summaryJumpDate(job, scope){
+    if(!job.dates || !job.dates.length) return '';
+    if(scope === 'month'){
+      var pre = viewYear + '-' + pad2(viewMonth + 1);
+      for(var i = 0; i < job.dates.length; i++){
+        if(job.dates[i].slice(0, 7) === pre) return job.dates[i];
+      }
+    }
+    return job.dates[0];
+  }
+  function summaryRowHtml(job, idx, scope){
+    var st = STATUS_KEYS.indexOf(job.status) >= 0 ? job.status : 'none';
+    var equip = String(job.equip || '').trim();
+    var jumpDate = summaryJumpDate(job, scope);
+    var period = fmtJobPeriod(job);
+    var aria = (idx + 1) + '번 ' + job.site + ' ' + period + ' ' + fmtWon(job.amount) + ' — 이 날짜 공사 상세 열기';
+    return '<button type="button" class="sum-row st-' + st + '" data-act="summary-jump" data-date="' + esc(jumpDate) + '" data-id="' + esc(job.id) + '" aria-label="' + esc(aria) + '">' +
+      '<span class="sum-row-top">' +
+        '<span class="sum-num">' + (idx + 1) + '.</span>' +
+        '<span class="sum-date">' + esc(period) + '</span>' +
+        '<span class="sum-badge st-' + st + '"><i class="sw ' + st + '"></i>' + STATUS[st].label + '</span>' +
+      '</span>' +
+      '<span class="sum-row-main">' +
+        '<span class="sum-site">' + esc(job.site) + '</span>' +
+        '<span class="sum-amount">' + fmtWon(job.amount) + '</span>' +
+      '</span>' +
+      '<span class="sum-row-sub">' +
+        '<span>장비 <b>' + esc(equip || '미입력') + '</b></span>' +
+        '<span>·</span>' +
+        '<span>총 <b>' + esc(fmtDays(jobDays(job))) + '일</b></span>' +
+      '</span>' +
+    '</button>';
+  }
+  function summarySheetHtml(){
+    var ctx = sheetCtx || {};
+    var kind = SUMMARY_META[ctx.kind] ? ctx.kind : 'unpaid';
+    var meta = SUMMARY_META[kind];
+    var scope = ctx.scope === 'all' ? 'all' : (ctx.scope === 'month' ? 'month' : meta.defaultScope);
+    var monthJobs = summaryJobs(kind, 'month');
+    var allJobs = summaryJobs(kind, 'all');
+    var jobs = scope === 'all' ? allJobs : monthJobs;
+    var total = 0;
+    for(var i = 0; i < jobs.length; i++) total += Number(jobs[i].amount) || 0;
+    var listHtml;
+    if(jobs.length){
+      listHtml = '<div class="sum-list">' + jobs.map(function(j, i){ return summaryRowHtml(j, i, scope); }).join('') + '</div>';
+    } else {
+      var otherHas = scope === 'all' ? monthJobs.length > 0 : allJobs.length > 0;
+      listHtml = '<div class="sum-empty"><div class="sum-empty-ico">📋</div>해당 내역이 없습니다' +
+        (otherHas ? '<div class="sum-empty-sub">' + (scope === 'month' ? '전체 누계' : '이번 달') + ' 탭에 ' + (scope === 'month' ? allJobs.length : monthJobs.length) + '건이 있어요</div>' : '') +
+        '</div>';
+    }
+    return '<div class="sheet-grab"></div>' +
+      '<div class="sheet-head">' +
+        '<div class="sheet-head-text">' +
+          '<div class="sheet-title">' + esc(meta.label) + ' 상세 내역</div>' +
+          '<div class="sheet-sub">' + esc(viewYear + '년 ' + (viewMonth + 1) + '월 기준 · 공사당 1회 합산 · 행을 누르면 그 날짜 공사 상세로 이동') + '</div>' +
+        '</div>' +
+        '<button type="button" class="close-btn" data-act="close-sheet" aria-label="닫기">✕</button>' +
+      '</div>' +
+      '<div class="sum-tabs-wrap">' +
+        '<div class="sum-tabs" role="tablist" aria-label="기간 선택">' +
+          '<button type="button" role="tab" class="sum-tab' + (scope === 'month' ? ' active' : '') + '" aria-selected="' + (scope === 'month' ? 'true' : 'false') + '" data-act="summary-scope" data-scope="month">이번 달 (' + monthJobs.length + ')</button>' +
+          '<button type="button" role="tab" class="sum-tab' + (scope === 'all' ? ' active' : '') + '" aria-selected="' + (scope === 'all' ? 'true' : 'false') + '" data-act="summary-scope" data-scope="all">전체 누계 (' + allJobs.length + ')</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sheet-body sum-body">' + listHtml + '</div>' +
+      '<div class="sheet-foot">' +
+        '<div class="sum-foot">' +
+          '<span class="sum-foot-cnt">총 ' + jobs.length + '건</span>' +
+          '<span class="sum-foot-total st-' + kind + '">합계<b>' + fmtWon(total) + '</b></span>' +
+        '</div>' +
+      '</div>';
   }
 
   /* ---------- form sheet ---------- */
@@ -3345,6 +3544,22 @@
       }
       case 'reset-filter': resetFilter(); break;
       case 'clear-search': clearSearch(); break;
+      case 'open-summary': openSummary(el.dataset.summary || 'unpaid'); break;
+      case 'summary-scope': {
+        if(!sheetCtx || sheetCtx.type !== 'summary') break;
+        var sumScope = el.dataset.scope === 'all' ? 'all' : 'month';
+        if(sheetCtx.scope === sumScope) break;
+        sheetCtx.scope = sumScope;
+        renderSheet(true);
+        break;
+      }
+      case 'summary-jump': {
+        if(!sheetCtx || sheetCtx.type !== 'summary') break;
+        var sumJumpDate = el.dataset.date;
+        if(!isValidYmd(sumJumpDate)) break;
+        openDay(sumJumpDate, { kind: sheetCtx.kind, scope: sheetCtx.scope });
+        break;
+      }
       case 'add-examples': addExamples(); break;
       case 'close-sheet': closeSheet(); break;
       case 'back-sheet': goBackSheet(); break;
