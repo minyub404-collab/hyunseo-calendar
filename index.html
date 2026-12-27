@@ -148,6 +148,7 @@
   .sw.blue{background:#3b82f6;} .sw.none{background:#6b7280;}
   .sw.issued{background:#22c55e;} .sw.paid{background:#ef4444;}
   .sw.yellow{background:#f6e08a;} .sw.unpaid{background:#f59e0b;}
+  .sw.white{background:#ffffff;}
 
   /* ---------- summary detail sheet ---------- */
   .sum-tabs-wrap{flex:0 0 auto; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--card-2);}
@@ -757,7 +758,8 @@
       <span><i class="sw none"></i>미발급</span>
       <span><i class="sw issued"></i>계산서 발급</span>
       <span><i class="sw paid"></i>수금완료</span>
-      <span><i class="sw yellow"></i>일수(노랑)</span>
+      <span><i class="sw yellow"></i>일수</span>
+      <span><i class="sw white"></i><b id="workedDaysCount">0</b></span>
     </div>
   </section>
 
@@ -1181,11 +1183,33 @@
      ========================================================= */
   function renderAll(){
     renderMonthTitle();
+    renderWorkedDaysCount();
     renderSummary();
     renderChips();
     renderResultBanner();
     renderEmptyState();
     renderCalendar();
+  }
+
+  /* 연간 총 일한 일수: 보는 연도(viewYear)의 모든 작업 날짜(job.dates)를 중복 없이 센다.
+     - 0.5 반나절 날도 그 날짜가 dates에 있으므로 1일로 카운트
+     - 같은 날 2건이 있어도 날짜 Set 기준이라 1일
+     - 검색/상태 필터와 무관하게 해당 연도 전체 기준 */
+  function annualWorkedDays(year){
+    var pre = year + '-';
+    var seen = new Set();
+    for(var i = 0; i < state.jobs.length; i++){
+      var job = state.jobs[i];
+      var dates = (job && job.dates) || [];
+      for(var k = 0; k < dates.length; k++){
+        var ds = dates[k];
+        if(typeof ds === 'string' && ds.indexOf(pre) === 0) seen.add(ds);
+      }
+    }
+    return seen.size;
+  }
+  function renderWorkedDaysCount(){
+    setText('workedDaysCount', String(annualWorkedDays(viewYear)));
   }
 
   function renderMonthTitle(){
