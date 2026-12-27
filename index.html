@@ -788,6 +788,24 @@
     });
   }
   function uid(){ return 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  /* 자동 생성 메모(일당·원문 등)는 화면에서만 숨김. 원본 job.memo 데이터는 변형하지 않음.
+     |로 나눈 조각 중 자동 생성 문구만 제외하고, 사용자가 쓴 메모/부대비용은 그대로 보여 줌. */
+  function getVisibleMemo(raw){
+    if(raw == null) return '';
+    var pieces = String(raw).split('|');
+    var out = [];
+    for(var i = 0; i < pieces.length; i++){
+      var piece = pieces[i].trim();
+      if(!piece) continue;
+      if(/^일당\s/.test(piece)) continue;
+      if(/^원문\s/.test(piece)) continue;
+      if(/^금액\s*미기재/.test(piece)) continue;
+      if(/^반나절\(0\.5\):/.test(piece)) continue;
+      piece = piece.replace(/^메모\s*:\s*/, '').trim();
+      if(piece) out.push(piece);
+    }
+    return out.join(' | ');
+  }
   function setText(id, text){ var el = document.getElementById(id); if(el) el.textContent = text; }
   function fmtWon(n){
     var v = Math.round(Number(n) || 0);
@@ -1379,7 +1397,8 @@
     var hint = it.total > 1
       ? '<b>전체 ' + fmtDays(totalDays) + '일 일괄 변경</b> — 누르면 달력이 한 번에 바뀌어요'
       : '누르면 상태가 바로 바뀌어요';
-    var memo = job.memo ? '<div class="jc-memo">' + esc(job.memo).replace(/\n/g, '<br>') + '</div>' : '';
+    var visibleMemo = getVisibleMemo(job.memo);
+    var memo = visibleMemo ? '<div class="jc-memo">' + esc(visibleMemo).replace(/\n/g, '<br>') + '</div>' : '';
 
     return '<div class="job-card st-' + st + '" data-job-id="' + esc(job.id) + '">' +
       '<div class="jc-head">' +
