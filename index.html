@@ -183,12 +183,20 @@
   .cal-card{
     margin-top:10px; background:#fff; border-radius:16px; border:1px solid var(--line);
     overflow:hidden; box-shadow:0 1px 4px rgba(15,23,42,.05);
+    touch-action:pan-y; /* 세로 스크롤은 그대로, 가로 스와이프는 이 앱이 처리 */
   }
   .weekdays{display:grid; grid-template-columns:repeat(7,1fr); background:#f9fafb; border-bottom:1px solid var(--line);}
   .weekdays span{text-align:center; padding:8px 0; font-size:12px; font-weight:800; color:var(--muted);}
   .weekdays span:first-child{color:var(--red);}
   .weekdays span:last-child{color:var(--blue);}
   .grid{display:grid; grid-template-columns:repeat(7, minmax(0, 1fr));}
+  /* 달력 좌우 스와이프: 손가락 따라가기(transform/opacity만) + 월 전환 슬라이드 */
+  .grid.cal-dragging{transition:none; -webkit-user-select:none; user-select:none;}
+  .grid.cal-snapback{transition:transform .16s ease-out, opacity .16s ease-out;}
+  .grid.cal-anim-next{animation:calSlideNext .2s cubic-bezier(.2,.8,.2,1);}
+  .grid.cal-anim-prev{animation:calSlidePrev .2s cubic-bezier(.2,.8,.2,1);}
+  @keyframes calSlideNext{from{opacity:.55; transform:translateX(18px);} to{opacity:1; transform:translateX(0);}}
+  @keyframes calSlidePrev{from{opacity:.55; transform:translateX(-18px);} to{opacity:1; transform:translateX(0);}}
   .cell{
     min-height:88px; min-width:0; padding:4px 3px 5px;
     border-right:1px solid var(--line); border-bottom:1px solid var(--line);
@@ -495,6 +503,10 @@
     .month-title{font-size:19px;}
     .today-btn{padding:0 9px;}
     .row-2{grid-template-columns:1fr;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .grid.cal-snapback{transition:none;}
+    .grid.cal-anim-next, .grid.cal-anim-prev{animation:none;}
   }
 </style>
 </head>
@@ -2155,9 +2167,164 @@
   }
 
   /* =========================================================
+     calendar swipe : 달력 좌우 스와이프로 이전/다음 달 (터치 전용)
+     - 왼쪽(dx < -55) = 다음 달, 오른쪽(dx > 55) = 이전 달
+     - 세로 스크롤·멀티터치·시트/입력창 열림 시 무시, 탭(날짜 선택)은 그대로
+     ========================================================= */
+  var SWIPE_MIN_X = 55;        // 넘침 판정 거리(px)
+  var SWIPE_DECIDE_X = 12;     // 가로 제스처로 인정하는 최소 이동(px)
+  var SWIPE_MAX_SHIFT = 90;    // 손가락 따라가기 최대 기준(px)
+  var swipeState = null;
+  var swipeClickGuardUntil = 0;
+  var calAnimTimer = null;
+  var calSnapTimer = null;
+
+  function calSwipeBlocked(){
+    var sb = document.getElementById('sheetBackdrop');
+    if(sb && !sb.hidden) return true;
+    var cb = document.getElementById('confirmBackdrop');
+    if(cb && !cb.hidden) return true;
+    if(document.body.classList.contains('modal-open')) return true;
+    var a = document.activeElement;
+    if(a && a.nodeType === 1){
+      var tag = a.tagName;
+      if(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || a.isContentEditable) return true;
+    }
+    return false;
+  }
+
+  function resetCalDragVisual(snapBack){
+    var grid = document.getElementById('calGrid');
+    if(!grid) return;
+    grid.classList.remove('cal-dragging', 'cal-anim-next', 'cal-anim-prev');
+    clearTimeout(calSnapTimer);
+    if(snapBack){
+      grid.classList.add('cal-snapback');
+      grid.style.transform = '';
+      grid.style.opacity = '';
+      calSnapTimer = setTimeout(function(){ grid.classList.remove('cal-snapback'); }, 200);
+    } else {
+      grid.classList.remove('cal-snapback');
+      grid.style.transform = '';
+      grid.style.opacity = '';
+    }
+  }
+
+  function animateCalMonth(dir){
+    var grid = document.getElementById('calGrid');
+    if(!grid) return;
+    grid.classList.remove('cal-dragging', 'cal-snapback', 'cal-anim-next', 'cal-anim-prev');
+    grid.style.transform = '';
+    grid.style.opacity = '';
+    void grid.offsetWidth; // 애니메이션 재시작용 리플로우
+    grid.classList.add(dir === 'next' ? 'cal-anim-next' : 'cal-anim-prev');
+    clearTimeout(calAnimTimer);
+    calAnimTimer = setTimeout(function(){
+      grid.classList.remove('cal-anim-next', 'cal-anim-prev');
+    }, 260);
+  }
+
+  function onCalTouchStart(e){
+    swipeState = null;
+    if(!e.touches || e.touches.length !== 1) return;      // 멀티터치 무시
+    if(calSwipeBlocked()) return;                          // 시트/입력창 열림 시 무시
+    var t = e.touches[0];
+    swipeState = {
+      startX: t.clientX, startY: t.clientY,
+      dx: 0, dy: 0, horizontal: false
+    };
+    var grid = document.getElementById('calGrid');
+    if(grid){
+      grid.classList.remove('cal-snapback', 'cal-anim-next', 'cal-anim-prev');
+      grid.style.transform = '';
+      grid.style.opacity = '';
+    }
+  }
+
+  function onCalTouchMove(e){
+    var s = swipeState;
+    if(!s) return;
+    if(!e.touches || e.touches.length !== 1){              // 두 번째 손가락이 닿으면 취소
+      swipeState = null;
+      resetCalDragVisual(false);
+      return;
+    }
+    var t = e.touches[0];
+    var dx = t.clientX - s.startX;
+    var dy = t.clientY - s.startY;
+    s.dx = dx; s.dy = dy;
+    var adx = Math.abs(dx), ady = Math.abs(dy);
+
+    if(!s.horizontal){
+      if(adx > ady * 1.5 && adx > SWIPE_DECIDE_X){
+        s.horizontal = true;
+        var grid = document.getElementById('calGrid');
+        if(grid){
+          grid.classList.remove('cal-snapback', 'cal-anim-next', 'cal-anim-prev');
+          grid.classList.add('cal-dragging');
+        }
+      } else if(ady > adx && ady > SWIPE_DECIDE_X){
+        swipeState = null;                                 // 세로 스크롤: 스와이프 아님
+        return;
+      } else {
+        return;
+      }
+    }
+    if(s.horizontal){
+      if(!(adx > ady * 1.5)) return;                      // 세로 성분이 커지면 따라가지 않음
+      var g = document.getElementById('calGrid');
+      if(!g) return;
+      var clamped = Math.max(-SWIPE_MAX_SHIFT, Math.min(SWIPE_MAX_SHIFT, dx));
+      g.style.transform = 'translateX(' + (clamped * 0.32).toFixed(1) + 'px)';
+      g.style.opacity = Math.max(0.86, 1 - Math.min(adx, SWIPE_MAX_SHIFT) / 640).toFixed(2);
+    }
+  }
+
+  function onCalTouchEnd(e){
+    var s = swipeState;
+    swipeState = null;
+    if(!s) return;
+    var t = e.changedTouches && e.changedTouches[0];
+    var dx = t ? (t.clientX - s.startX) : s.dx;
+    var dy = t ? (t.clientY - s.startY) : s.dy;
+    var adx = Math.abs(dx), ady = Math.abs(dy);
+    var horizontal = adx > ady * 1.5 && adx > SWIPE_DECIDE_X;
+
+    if(s.horizontal || horizontal){
+      // 스와이프 직후 같은 자리에서 발생하는 클릭(날짜 선택)을 막는다
+      swipeClickGuardUntil = Date.now() + 350;
+    }
+    if(horizontal && adx >= SWIPE_MIN_X && !calSwipeBlocked()){
+      // 시각 리셋은 animateCalMonth가 맡는다
+      var dir = dx < 0 ? 'next' : 'prev';
+      shiftMonth(dx < 0 ? 1 : -1);  // 기존 ‹/› 버튼과 같은 월 이동 함수
+      animateCalMonth(dir);
+    } else if(s.horizontal){
+      resetCalDragVisual(true);
+    } else {
+      resetCalDragVisual(false);
+    }
+  }
+
+  function onCalTouchCancel(){
+    swipeState = null;
+    resetCalDragVisual(false);
+  }
+
+  function initCalendarSwipe(){
+    var calCard = document.querySelector('.cal-card');
+    if(!calCard) return;
+    calCard.addEventListener('touchstart', onCalTouchStart, { passive: true });
+    calCard.addEventListener('touchmove', onCalTouchMove, { passive: true });
+    calCard.addEventListener('touchend', onCalTouchEnd, { passive: true });
+    calCard.addEventListener('touchcancel', onCalTouchCancel, { passive: true });
+  }
+
+  /* =========================================================
      global event wiring
      ========================================================= */
   function onDocClick(e){
+    if(Date.now() < swipeClickGuardUntil){ swipeClickGuardUntil = 0; return; }
     var t = e.target;
     if(!t || t.nodeType !== 1) return;
 
@@ -2251,6 +2418,7 @@
     document.addEventListener('change', onDocChange);
     document.addEventListener('keydown', onDocKeydown);
     renderAll();
+    initCalendarSwipe();
   }
 
   if(document.readyState === 'loading'){
