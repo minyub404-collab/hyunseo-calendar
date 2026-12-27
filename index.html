@@ -2064,6 +2064,15 @@
     while(out.length > 1 && ctx.measureText(out + '…').width > maxWidth) out = out.slice(0, -1);
     return out + '…';
   }
+  function invFitSize(ctx, text, weight, maxSize, minSize, maxWidth){
+    var s = maxSize;
+    invFontSet(ctx, weight, s);
+    while(s > minSize && ctx.measureText(String(text == null ? '' : text)).width > maxWidth){
+      s--;
+      invFontSet(ctx, weight, s);
+    }
+    return s;
+  }
   function invSpaced(text){
     return String(text == null ? '' : text).replace(/\s+/g, '').split('').join(' ');
   }
@@ -2136,10 +2145,18 @@
     for(var i = 0; i < model.rows.length; i++){
       var r = model.rows[i];
       var nameLines = invSplitLines(mc, r.name, 700, 20, INV_COL[1] - 18, 2);
-      var memoLines = invSplitLines(mc, r.memo, 600, 19, INV_COL[7] - 18, 2);
+      var memoText = String(r.memo || '').replace(/\s+/g, ' ').trim();
+      var memoMaxW = INV_COL[7] - 18;
+      var memoSize = invFitSize(mc, memoText, 600, 19, 14, memoMaxW);
+      var memoLines;
+      if(!memoText) memoLines = [''];
+      else if(mc.measureText(memoText).width <= memoMaxW) memoLines = [memoText];
+      else { memoSize = 17; memoLines = invSplitLines(mc, r.memo, 600, memoSize, memoMaxW, 2); }
+      var periodSize = invFitSize(mc, r.period, 600, 19, 13, INV_COL[0] - 12);
+      var specSize = invFitSize(mc, r.spec, 600, 19, 13, INV_COL[2] - 12);
       var nLines = Math.max(nameLines.length, memoLines.length, 1);
       var h = Math.max(62, nLines * 26 + 22);
-      itemRows.push({ nameLines: nameLines, memoLines: memoLines, h: h });
+      itemRows.push({ nameLines: nameLines, memoLines: memoLines, memoSize: memoSize, periodSize: periodSize, specSize: specSize, h: h });
       rowsH += h;
     }
     plan.itemRows = itemRows;
@@ -2289,16 +2306,16 @@
         invVLine(ctx, x + B[vc], curY, curY + rowH);
       }
       var midY = curY + rowH / 2;
-      invFontSet(ctx, 600, 19);
-      invText(ctx, invFitText(ctx, row.period, INV_COL[0] - 14), x + B[0] + INV_COL[0] / 2, midY, 600, 19, INV_INK);
+      invFontSet(ctx, 600, rp.periodSize);
+      invText(ctx, invFitText(ctx, row.period, INV_COL[0] - 12), x + B[0] + INV_COL[0] / 2, midY, 600, rp.periodSize, INV_INK);
       var nameLines = rp.nameLines;
       var nameLH = 26;
       var nameStart = midY - (nameLines.length - 1) * nameLH / 2;
       for(var nl = 0; nl < nameLines.length; nl++){
         invText(ctx, nameLines[nl], x + B[1] + INV_COL[1] / 2, nameStart + nl * nameLH, 700, 20, INV_INK);
       }
-      invFontSet(ctx, 600, 19);
-      invText(ctx, invFitText(ctx, row.spec, INV_COL[2] - 14), x + B[2] + INV_COL[2] / 2, midY, 600, 19, INV_INK);
+      invFontSet(ctx, 600, rp.specSize);
+      invText(ctx, invFitText(ctx, row.spec, INV_COL[2] - 12), x + B[2] + INV_COL[2] / 2, midY, 600, rp.specSize, INV_INK);
       invText(ctx, fmtQty(row.qty), x + B[3] + INV_COL[3] / 2, midY, 800, 21, INV_INK);
       invFontSet(ctx, 700, 20);
       invText(ctx, invFitText(ctx, fmtComma(row.unit), INV_COL[4] - 24), x + B[5] - 12, midY, 700, 20, INV_INK, 'right');
@@ -2309,7 +2326,7 @@
       var memoLines = rp.memoLines;
       var memoStart = midY - (memoLines.length - 1) * nameLH / 2;
       for(var ml = 0; ml < memoLines.length; ml++){
-        invText(ctx, memoLines[ml], x + B[7] + 12, memoStart + ml * nameLH, 600, 19, INV_INK, 'left');
+        invText(ctx, memoLines[ml], x + B[7] + 12, memoStart + ml * nameLH, 600, rp.memoSize, INV_INK, 'left');
       }
       invHLine(ctx, x, x + w, curY + rowH);
       curY += rowH;
