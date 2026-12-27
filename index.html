@@ -743,6 +743,7 @@
       <div class="mini-card issued">
         <div class="mini-top"><span class="mini-label"><i class="sw issued"></i>계산서 발급</span><span class="mini-cnt" id="sumIssuedCnt">0건</span></div>
         <div class="mini-amt" id="sumIssued">0원</div>
+        <div class="mini-sub" id="sumIssuedTotal">(총 누계 0원)</div>
       </div>
     </div>
   </section>
@@ -1149,10 +1150,12 @@
       dayCount += daysInMonthCount(j, viewYear, viewMonth);
     }
     var unpaid = none + issued;
-    var unpaidAll = 0;
+    var unpaidAll = 0, issuedAll = 0;
     for(var u = 0; u < state.jobs.length; u++){
       var ju = state.jobs[u];
-      if(ju.status !== 'paid') unpaidAll += Number(ju.amount) || 0;
+      var ja = Number(ju.amount) || 0;
+      if(ju.status !== 'paid') unpaidAll += ja;
+      if(ju.status === 'issued') issuedAll += ja;
     }
     setText('sumLabel', (viewMonth + 1) + '월 총매출');
     setText('sumTotal', fmtWon(total));
@@ -1166,6 +1169,7 @@
     setText('sumNoneCnt', cNone + '건');
     setText('sumIssued', fmtWon(issued));
     setText('sumIssuedCnt', cIssued + '건');
+    setText('sumIssuedTotal', '(총 누계 ' + fmtWon(issuedAll) + ')');
   }
 
   function renderChips(){
