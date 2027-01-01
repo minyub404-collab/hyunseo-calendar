@@ -3,15 +3,15 @@
  *       네트워크 실패 시 캐시 폴백. 내비게이션 실패 시 ./index.html 폴백.
  * 데이터는 localStorage에만 있으므로 이 파일은 정적 자산만 다룹니다.
  */
-const CACHE_NAME = 'hyunseo-calendar-v14';
+const CACHE_NAME = 'hyunseo-calendar-v15';
 const PRECACHE_URLS = [
   './',
   './index.html',
   './manifest.json',
-  './icon-180.png',
-  './icon-192.png',
-  './icon-512.png',
-  './icon-1024.png'
+  './icon-180.png?v=15',
+  './icon-192.png?v=15',
+  './icon-512.png?v=15',
+  './icon-1024.png?v=15'
 ];
 
 self.addEventListener('install', (event) => {
