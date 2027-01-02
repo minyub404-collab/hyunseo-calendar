@@ -1,0 +1,154 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ① 가정 ID: 가족 비밀번호 SHA-256 해시의 앞 20자리 (16진수 20자)
+    function isHid(hid) {
+      return hid.matches('^[0-9a-f]{20}$');
+    }
+
+    function isInt(v) { return v is int; }
+    function isBool(v) { return v is bool; }
+
+    // ② 거래 줄 문서 형식 검증 — app.js firestoreTx()가 쓰는 필드와 100% 일치
+    function validTx(d) {
+      return d.keys().hasOnly(['date', 'accountId', 'merchant', 'amount', 'cls', 'isCancel',
+                               'isTransfer', 'who', 'note', 'sample', 'createdAt', 'updatedAt', 'billingMonth', 'category'])
+        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (!d.keys().hasAny(['billingMonth']) || (d.billingMonth is string && d.billingMonth.matches('^[0-9]{4}-[0-9]{2}$')))
+        && (!d.keys().hasAny(['category']) || (d.category is string && d.category.size() > 0 && d.category.size() <= 24))
+        && d.accountId is string && d.accountId.size() > 0 && d.accountId.size() <= 40
+        && d.merchant is string && d.merchant.size() > 0 && d.merchant.size() <= 60
+        && isInt(d.amount) && d.amount > 0 && d.amount <= 999999999999
+        && (d.cls == 'living' || d.cls == 'fixed' || d.cls == 'business' || d.cls == 'transfer' || d.cls == 'special')
+        && isBool(d.isCancel) && isBool(d.isTransfer)
+        && (d.who == 'my' || d.who == 'wife')
+        && d.note is string && d.note.size() <= 80
+        && isBool(d.sample)
+        && isInt(d.createdAt) && isInt(d.updatedAt);
+    }
+
+    // ③ 월·계좌 기준 총액 문서 형식 검증
+    function validStatement(d) {
+      return d.keys().hasOnly(['month', 'accountId', 'total', 'updatedAt', 'sample'])
+        && d.month is string && d.month.matches('^[0-9]{4}-[0-9]{2}$')
+        && d.accountId is string && d.accountId.size() > 0 && d.accountId.size() <= 40
+        && isInt(d.total) && d.total > 0 && d.total <= 999999999999
+        && isInt(d.updatedAt)
+        && isBool(d.sample);
+    }
+
+    // ④ 부부 결산 확인 문서 형식 검증 — sample은 있을 때만 bool
+    function validConfirm(d) {
+      return d.keys().hasOnly(['month', 'myAt', 'wifeAt', 'updatedAt', 'sample'])
+        && d.month is string && d.month.matches('^[0-9]{4}-[0-9]{2}$')
+        && isInt(d.myAt) && d.myAt >= 0
+        && isInt(d.wifeAt) && d.wifeAt >= 0
+        && isInt(d.updatedAt)
+        && (!d.keys().hasAny(['sample']) || d.sample is bool);
+    }
+
+    // ⑤ 설정 문서(계좌·카드 목록, 하나은행 실적 목표) 형식 검증
+    //    {accounts}만 또는 {hanaTarget}만 merge 저장될 수 있으므로 각각 '있을 때만' 검사
+    function validSettings(d) {
+      return d.keys().hasOnly(['accounts', 'hanaTarget', 'updatedAt'])
+        && d.keys().hasAny(['accounts', 'hanaTarget'])
+        && (!d.keys().hasAny(['accounts']) || (d.accounts is list && d.accounts.size() <= 30))
+        && (!d.keys().hasAny(['hanaTarget']) || (isInt(d.hanaTarget) && d.hanaTarget >= 0 && d.hanaTarget <= 999999999999))
+        && isInt(d.updatedAt);
+    }
+
+    match /ledgers/{householdId} {
+      // 문서 본체는 사용하지 않습니다(하위 컬렉션만 사용).
+      allow read, write: if false;
+
+      match /entries/{entryId} {
+        allow read:   if isHid(householdId);
+        allow create: if isHid(householdId) && validTx(request.resource.data);
+        allow update: if isHid(householdId) && validTx(request.resource.data);
+        allow delete: if isHid(householdId);
+      }
+
+      match /statements/{stmtId} {
+        allow read:   if isHid(householdId);
+        allow create: if isHid(householdId) && validStatement(request.resource.data);
+        allow update: if isHid(householdId) && validStatement(request.resource.data);
+        allow delete: if isHid(householdId);
+      }
+
+      match /confirms/{month} {
+        allow read:   if isHid(householdId);
+        allow create: if isHid(householdId) && validConfirm(request.resource.data);
+        allow update: if isHid(householdId) && validConfirm(request.resource.data);
+        allow delete: if isHid(householdId);
+      }
+
+      match /meta/{docId} {
+        allow read:  if isHid(householdId) && docId == 'settings';
+        allow write: if isHid(householdId) && docId == 'settings' && validSettings(request.resource.data);
+      }
+    }
+
+    // ⑥ 나머지 경로는 모두 금지
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ⑦ 현서중기 달력 장부 v16 — 실시간 클라우드 동기화 전용 경로
+    //    기존 ledgers/{householdId} 규칙과 경로·문서가 완전히 분리되어 있습니다.
+    //      hyunseo/{spaceId}/entries/{entryId}   ← 공사(job) 1건 = 문서 1개
+    //      hyunseo/{spaceId}/meta/supplier       ← 거래명세서 공급자 정보
+    //    spaceId = 동기화 비밀번호 SHA-256 해시의 앞 20자리(16진수 20자, isHid 재사용).
+    match /hyunseo/{spaceId} {
+      // 문서 본체는 사용하지 않습니다(하위 컬렉션만 사용).
+      allow read, write: if false;
+
+      // 공사(job) 문서 형식 — index.html firestoreEntry()가 쓰는 필드와 100% 일치
+      function validHyunseoEntry(d) {
+        return d.keys().hasOnly(['id', 'site', 'equip', 'amount', 'days', 'halfDay', 'dates',
+                                 'startDate', 'status', 'memo', 'sample', 'createdAt', 'updatedAt'])
+          && d.id is string && d.id.matches('^[A-Za-z0-9_-]{1,64}$')
+          && d.site is string && d.site.size() > 0 && d.site.size() <= 120
+          && d.equip is string && d.equip.size() <= 60
+          && isInt(d.amount) && d.amount >= 0 && d.amount <= 999999999999
+          && d.halfDay is bool
+          && d.dates is list && d.dates.size() >= 1 && d.dates.size() <= 60
+          && d.startDate is string && d.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && (d.days is int || d.days is float) && d.days > 0 && d.days <= 60
+          && (d.halfDay == true ? d.days == d.dates.size() - 0.5 : d.days == d.dates.size())
+          && (d.status == 'none' || d.status == 'issued' || d.status == 'paid')
+          && d.memo is string && d.memo.size() <= 600
+          && d.sample is bool
+          && isInt(d.createdAt) && d.createdAt >= 0 && d.createdAt <= 9999999999999
+          && isInt(d.updatedAt) && d.updatedAt >= 0 && d.updatedAt <= 9999999999999;
+      }
+
+      // 공급자 정보(거래명세서) 문서 형식 — index.html firestoreSupplier()와 일치
+      function validHyunseoSupplier(d) {
+        return d.keys().hasOnly(['shop', 'owner', 'regNo', 'addr', 'bizType', 'bizItem',
+                                 'phone', 'lastParty', 'updatedAt'])
+          && d.shop is string && d.shop.size() <= 200
+          && d.owner is string && d.owner.size() <= 200
+          && d.regNo is string && d.regNo.size() <= 200
+          && d.addr is string && d.addr.size() <= 200
+          && d.bizType is string && d.bizType.size() <= 200
+          && d.bizItem is string && d.bizItem.size() <= 200
+          && d.phone is string && d.phone.size() <= 200
+          && d.lastParty is string && d.lastParty.size() <= 200
+          && isInt(d.updatedAt) && d.updatedAt >= 0 && d.updatedAt <= 9999999999999;
+      }
+
+      match /entries/{entryId} {
+        allow read:   if isHid(spaceId);
+        allow create: if isHid(spaceId) && entryId.matches('^[A-Za-z0-9_-]{1,64}$') && validHyunseoEntry(request.resource.data);
+        allow update: if isHid(spaceId) && entryId.matches('^[A-Za-z0-9_-]{1,64}$') && validHyunseoEntry(request.resource.data);
+        allow delete: if isHid(spaceId) && entryId.matches('^[A-Za-z0-9_-]{1,64}$');
+      }
+
+      match /meta/{docId} {
+        allow read:  if isHid(spaceId) && docId == 'supplier';
+        allow write: if isHid(spaceId) && docId == 'supplier' && validHyunseoSupplier(request.resource.data);
+      }
+    }
+  }
+}
