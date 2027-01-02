@@ -225,8 +225,9 @@ service cloud.firestore {
       }
 
       match /meta/{docId} {
-        allow read:  if isHid(spaceId) && docId == 'supplier';
-        allow write: if isHid(spaceId) && docId == 'supplier' && validHyunseoSupplier(request.resource.data);
+        allow read: if isHid(spaceId) && docId == 'supplier';
+        allow create, update: if isHid(spaceId) && docId == 'supplier' && validHyunseoSupplier(request.resource.data);
+        allow delete: if isHid(spaceId) && docId == 'supplier';
       }
     }
   }
