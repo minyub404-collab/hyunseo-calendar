@@ -8,11 +8,11 @@
 <meta name="apple-mobile-web-app-title" content="현서중기">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=15">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=16">
 <link rel="manifest" href="manifest.json">
 <meta name="format-detection" content="telephone=no">
 <title>현서중기 달력 장부</title>
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=15">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=16">
 <style>
   :root{
     color-scheme:dark;
@@ -647,6 +647,29 @@
   .info-box code{background:#2a2d33; color:#e5e7eb; padding:0 4px; border-radius:4px; font-size:11px;}
   .info-box b{color:var(--text);}
 
+  /* ---------- cloud sync (v16) ---------- */
+  .sync-card{margin-top:0;}
+  .sync-state-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .sync-dot{width:10px; height:10px; border-radius:50%; flex:0 0 auto; background:#6b7280;}
+  .sync-dot.on{background:#22c55e; box-shadow:0 0 0 3px rgba(34,197,94,.22);}
+  .sync-dot.sync{background:#60a5fa; box-shadow:0 0 0 3px rgba(96,165,250,.22); animation:syncPulse 1.1s ease-in-out infinite;}
+  .sync-dot.warn{background:#f87171; box-shadow:0 0 0 3px rgba(248,113,113,.22);}
+  @keyframes syncPulse{0%,100%{opacity:1;} 50%{opacity:.45;}}
+  #syncStatusText{font-size:14px; font-weight:900; color:var(--text);}
+  .sync-space{font-size:11px; font-weight:800; color:var(--muted); background:#2a2d33; border-radius:999px; padding:1px 8px;}
+  .sync-detail{margin-top:6px; font-size:11.5px; font-weight:700; color:#fca5a5; line-height:1.5;}
+  .sync-id-row{display:flex; align-items:center; gap:8px; margin-top:10px;}
+  .sync-id-code{
+    flex:1; min-width:0; background:#111214; border:1px solid var(--line-strong); border-radius:10px;
+    padding:9px 10px; font-size:14px; font-weight:800; letter-spacing:.5px; color:#bfdbfe;
+    font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break:break-all;
+    user-select:all; -webkit-user-select:all;
+  }
+  .sync-copy-btn{height:40px; flex:0 0 auto;}
+  .sync-connect-btn{width:100%; margin-top:8px;}
+  .sync-btn-row{display:flex; gap:8px; margin-top:10px;}
+  .sync-btn-row .ghost-btn{flex:1; height:42px;}
+
   /* ---------- confirm & toast ---------- */
   .confirm-backdrop{
     position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.62);
@@ -811,7 +834,7 @@
     </div>
   </section>
 
-  <div class="footer-note">데이터는 이 기기의 브라우저에만 저장돼요 · ⚙ 설정에서 JSON 백업 / CSV 내보내기</div>
+  <div class="footer-note">데이터는 이 기기에 자동 저장돼요 · ⚙ 설정에서 ☁️ 클라우드 동기화 / JSON 백업</div>
 </div>
 
 <div class="sheet-backdrop" id="sheetBackdrop" hidden>
@@ -832,6 +855,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="restoreFile" accept=".json,application/json" hidden>
 
+<script src="./config.js?v=16"></script>
 <script>
 (function(){
   'use strict';
@@ -1002,17 +1026,20 @@
     }catch(e){ return false; }
   }
   function persist(){
-    if(!storageOK) return;
-    try{
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        app: APP_ID, version: VERSION, savedAt: new Date().toISOString(),
-        settings: state.settings, jobs: state.jobs
-      }));
-    }catch(e){
-      storageOK = false;
-      var w = document.getElementById('storageWarn');
-      if(w) w.hidden = false;
+    if(storageOK){
+      try{
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          app: APP_ID, version: VERSION, savedAt: new Date().toISOString(),
+          settings: state.settings, jobs: state.jobs
+        }));
+      }catch(e){
+        storageOK = false;
+        var w = document.getElementById('storageWarn');
+        if(w) w.hidden = false;
+      }
     }
+    // v16: 로컬 저장 후 클라우드 동기화 상태와 다르면 조용히 반영
+    if(!cloud.applying) scheduleCloudSync();
   }
   function loadState(){
     storageOK = detectStorage();
@@ -1073,8 +1100,11 @@
     amount = Math.round(amount);
     var status = STATUS_KEYS.indexOf(r.status) >= 0 ? r.status : 'none';
     var now = Date.now();
+    // v16: Firestore 문서 ID로 안전하게 쓰도록 id는 [A-Za-z0-9_-] 1~64자만 허용
+    var jid = (typeof r.id === 'string' && r.id) ? r.id : uid();
+    if(!/^[A-Za-z0-9_-]{1,64}$/.test(jid)) jid = uid();
     return {
-      id: (typeof r.id === 'string' && r.id) ? r.id : uid(),
+      id: jid,
       site: String(r.site == null ? '' : r.site).slice(0, 120) || '현장',
       equip: String(r.equip == null ? '' : r.equip).slice(0, 60),
       amount: amount,
@@ -2136,7 +2166,7 @@
             '<div style="margin-top:8px;"><label class="inv-mini-label" for="sup-phone">연락처 (선택)</label>' +
               '<input class="input inv-input" id="sup-phone" type="text" data-sup="phone" inputmode="tel" placeholder="예) 010-0000-0000" value="' + esc(supplier.phone) + '" autocomplete="off"></div>' +
             '<button type="button" class="primary-btn small sup-save-btn" data-act="supplier-save">' + (sheetCtx && sheetCtx.from === 'invoice' ? '저장하고 거래명세서로' : '공급자 정보 저장') + '</button>' +
-            '<div class="field-note" style="margin-top:8px;">거래명세서 JPG에 인쇄될 내 사업자 정보예요. 이 기기 브라우저에만 저장되고(공사 백업 파일과 별도), 다른 곳으로 보내지 않아요.</div>' +
+            '<div class="field-note" style="margin-top:8px;">거래명세서 JPG에 인쇄될 내 사업자 정보예요. 이 기기 브라우저에 저장되고, ☁️ 클라우드 동기화를 연결하면 같은 동기화 ID의 기기끼리도 함께 써요.</div>' +
           '</div>' +
         '</section>' +
 
@@ -2151,6 +2181,8 @@
             '<span class="switch"></span>' +
           '</label>' +
         '</section>' +
+
+        '<section class="set-sec" id="cloudSyncSec">' + syncSectionHtml() + '</section>' +
 
         '<section class="set-sec">' +
           '<div class="set-title">백업 · 내보내기</div>' +
@@ -2173,9 +2205,11 @@
 
         '<div class="info-box">' +
           '<b>저장 위치 안내</b><br>' +
-          '데이터는 이 브라우저의 <code>localStorage</code>에만 자동 저장돼요. 인터넷 서버로는 아무것도 보내지 않습니다.<br>' +
+          (cloud.enabled && cloud.spaceId
+            ? '데이터는 이 기기 <code>localStorage</code>에 자동 저장되고, ☁️ 클라우드 동기화로 연결된 비공개 공간(이 동기화 ID)에 실시간으로 반영돼요.<br>'
+            : '데이터는 이 브라우저의 <code>localStorage</code>에만 자동 저장돼요. 인터넷 서버로는 아무것도 보내지 않아요. ☁️ 클라우드 동기화를 연결하면 다른 기기·순영과 실시간으로 같은 장부를 봐요.<br>') +
           '· 브라우저 방문 기록/데이터를 지우면 공사도 사라져요. <b>가끔 [백업 저장]</b>해 두세요.<br>' +
-          '· 다른 기기·다른 브라우저에서는 [백업 저장] → [백업 복원]으로 옮겨요.<br>' +
+          '· 다른 기기·다른 브라우저에서는 ☁️ 클라우드 동기화에 <b>같은 비밀번호</b>를 넣거나 [백업 저장] → [백업 복원]으로 옮겨요.<br>' +
           '· HTML 파일 자체에는 공사가 저장되지 않아요. 파일을 다른 곳으로 복사해도 데이터는 따라오지 않으니 <b>JSON 백업</b>으로 옮겨 주세요.<br>' +
           '· 아이폰 [파일] 앱의 미리보기 화면에서는 JavaScript·저장·다운로드가 막힐 수 있어요. 사파리나 HTML 실행이 되는 뷰어 앱에서 열어 주세요.' +
         '</div>' +
@@ -2207,8 +2241,12 @@
     }catch(e){}
   }
   function persistSupplier(){
-    if(!storageOK) return;
-    try{ localStorage.setItem(SUPPLIER_KEY, JSON.stringify(supplier)); }catch(e){}
+    if(storageOK){
+      try{ localStorage.setItem(SUPPLIER_KEY, JSON.stringify(supplier)); }catch(e){}
+    }
+    // v16: 공급자 정보도 클라우드에 반영(입력 중 연속 저장은 디바운스)
+    touchSupplier();
+    scheduleSupplierPush();
   }
   function missingSupplierLabels(){
     var out = [];
@@ -3503,7 +3541,10 @@
           '백업 파일에서 공사 ' + jobs.length + '건을 불러옵니다.\n지금 저장된 공사 ' + state.jobs.length + '건은 이 내용으로 바뀝니다. 계속할까요?',
           '복원', false,
           function(){
+            var restoreNow = Date.now();
             state.jobs = jobs;
+            // v16: 복원한 백업이 다른 기기의 클라우드 내용보다 최신으로 반영되도록 updatedAt을 맞춘다
+            jobs.forEach(function(j){ j.updatedAt = restoreNow; });
             if(data && !Array.isArray(data) && data.settings && typeof data.settings.hideOneDay === 'boolean'){
               state.settings.hideOneDay = data.settings.hideOneDay;
             }
@@ -3519,6 +3560,808 @@
     };
     reader.onerror = function(){ reset(); toast('파일을 읽지 못했어요'); };
     reader.readAsText(file, 'utf-8');
+  }
+
+  /* =========================================================
+     ☁️ 클라우드 동기화 v16 — Firebase Firestore 실시간 동기화
+     - MYS가계부와 같은 Firebase 프로젝트(family-ledger-a3fa5)의
+       별도 경로 hyunseo/{spaceId}/... 만 사용한다. ledgers/ 는 건드리지 않는다.
+     - 동기화 비밀번호의 SHA-256 해시 앞 20자리 = spaceId.
+       비밀번호 평문은 어디에도 저장하지 않고, 기기에는 spaceId만 저장한다.
+     - 로컬(hyunseo_calendar_v2)에 먼저 저장하고, 연결되면 id 기준으로 병합
+       (updatedAt이 더 최신인 쪽이 이김). 예시 공사(sample:true)는 데모라서
+       클라우드에 올리지 않는다.
+     - 오프라인에서 지운 항목은 무덤(tombstone) 기록으로 남겨 두었다가
+       다시 연결될 때 클라우드에서도 지운다.
+     ========================================================= */
+  var CFG = (window.HYUNSEO_CONFIG && typeof window.HYUNSEO_CONFIG === 'object') ? window.HYUNSEO_CONFIG : {};
+  var FB_CONFIG = normalizeFirebaseConfig(CFG.firebaseConfig);
+  var FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  var dynamicImport = new Function('url', 'return import(url);');
+  var SYNC_SPACE_KEY = 'hyunseo_sync_space_v1';
+  var SYNC_KNOWN_KEY = 'hyunseo_sync_known_v1';
+  var SYNC_TOMB_KEY = 'hyunseo_sync_tombstones_v1';
+  var SYNC_SUPPLIER_TS_KEY = 'hyunseo_supplier_updated_v1';
+  var SYNC_STATUS_LABEL = {
+    local: '로컬 전용',
+    connecting: '동기화 중',
+    syncing: '동기화 중',
+    connected: '실시간 연결됨',
+    offline: '오프라인',
+    permission: '권한 오류 - 규칙 게시 확인 필요',
+    error: '연결 오류'
+  };
+  var cloud = {
+    spaceId: '',
+    enabled: false,
+    status: 'local',
+    detail: '',
+    app: null, db: null, fs: null,
+    unsubs: [],
+    sdkReady: false,
+    ready: false,
+    supplierReady: false,
+    fromCache: false,
+    known: {},
+    tombstones: {},
+    remote: {},
+    inflight: 0,
+    applying: false,
+    debounce: null,
+    retryTimer: null,
+    supplierTimer: null,
+    pwDraft: ''
+  };
+
+  function normalizeFirebaseConfig(cfg){
+    if(!cfg || typeof cfg !== 'object') return null;
+    var need = ['apiKey', 'projectId', 'appId'];
+    for(var i = 0; i < need.length; i++){
+      if(typeof cfg[need[i]] !== 'string' || !cfg[need[i]].trim()) return null;
+    }
+    var out = {};
+    Object.keys(cfg).forEach(function(k){
+      if(typeof cfg[k] === 'string' && cfg[k].trim()) out[k] = cfg[k].trim();
+    });
+    return (out.apiKey && out.projectId && out.appId) ? out : null;
+  }
+
+  /* SHA-256 (UTF-8) — 가계부 앱과 같은 방식. 비밀번호 원문 대신 해시 앞 20자리를 동기화 ID로 쓴다. */
+  var SHA256_K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+  ];
+  function utf8Bytes(str) {
+    var out = [], i, c, c2;
+    for (i = 0; i < str.length; i++) {
+      c = str.charCodeAt(i);
+      if (c >= 0xD800 && c <= 0xDBFF && i + 1 < str.length) {
+        c2 = str.charCodeAt(i + 1);
+        if (c2 >= 0xDC00 && c2 <= 0xDFFF) {
+          c = 0x10000 + ((c - 0xD800) << 10) + (c2 - 0xDC00);
+          i++;
+        }
+      }
+      if (c < 0x80) out.push(c);
+      else if (c < 0x800) out.push(0xC0 | (c >> 6), 0x80 | (c & 63));
+      else if (c < 0x10000) out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+      else out.push(0xF0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
+    }
+    return out;
+  }
+  function sha256Hex(input) {
+    var bytes = utf8Bytes(String(input == null ? '' : input));
+    var bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    var hi = Math.floor(bitLen / 4294967296), lo = bitLen >>> 0;
+    bytes.push((hi >>> 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255,
+      (lo >>> 24) & 255, (lo >>> 16) & 255, (lo >>> 8) & 255, lo & 255);
+
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var w = new Array(64);
+    var i, j, a, b, c, d, e, f, g, h, s0, s1, ch, maj, t1, t2, w15, w2;
+
+    for (i = 0; i < bytes.length; i += 64) {
+      for (j = 0; j < 16; j++) {
+        w[j] = ((bytes[i + j * 4] << 24) | (bytes[i + j * 4 + 1] << 16) | (bytes[i + j * 4 + 2] << 8) | bytes[i + j * 4 + 3]) | 0;
+      }
+      for (j = 16; j < 64; j++) {
+        w15 = w[j - 15]; w2 = w[j - 2];
+        s0 = ((w15 >>> 7) | (w15 << 25)) ^ ((w15 >>> 18) | (w15 << 14)) ^ (w15 >>> 3);
+        s1 = ((w2 >>> 17) | (w2 << 15)) ^ ((w2 >>> 19) | (w2 << 13)) ^ (w2 >>> 10);
+        w[j] = (w[j - 16] + s0 + w[j - 7] + s1) | 0;
+      }
+      a = H[0]; b = H[1]; c = H[2]; d = H[3]; e = H[4]; f = H[5]; g = H[6]; h = H[7];
+      for (j = 0; j < 64; j++) {
+        s1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+        ch = (e & f) ^ (~e & g);
+        t1 = (h + s1 + ch + SHA256_K[j] + w[j]) | 0;
+        s0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+        maj = (a & b) ^ (a & c) ^ (b & c);
+        t2 = (s0 + maj) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0;
+        d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+      H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    var hex = '';
+    for (i = 0; i < 8; i++) {
+      var part = (H[i] >>> 0).toString(16);
+      while (part.length < 8) part = '0' + part;
+      hex += part;
+    }
+    return hex;
+  }
+  function syncSpaceIdFromPassword(pw){ return sha256Hex(String(pw == null ? '' : pw)).slice(0, 20); }
+
+  function lsGetJson(key, fallback){
+    try{
+      var raw = localStorage.getItem(key);
+      if(!raw) return fallback;
+      var v = JSON.parse(raw);
+      return (v && typeof v === 'object' && !Array.isArray(v)) ? v : fallback;
+    }catch(e){ return fallback; }
+  }
+  function lsSetRaw(key, val){ try{ localStorage.setItem(key, val); }catch(e){} }
+  function saveSyncKnown(){ lsSetRaw(SYNC_KNOWN_KEY, JSON.stringify(cloud.known)); }
+  function saveSyncTombstones(){ lsSetRaw(SYNC_TOMB_KEY, JSON.stringify(cloud.tombstones)); }
+  function pruneTombstones(t){
+    var out = {};
+    var now = Date.now();
+    var keepMs = 45 * 24 * 3600 * 1000;
+    Object.keys(t || {}).forEach(function(id){
+      var v = Number(t[id]) || 0;
+      if(v > 0 && (now - v) <= keepMs) out[id] = v;
+    });
+    return out;
+  }
+  function pruneKnown(k){
+    var out = {};
+    Object.keys(k || {}).forEach(function(id){
+      var v = k[id];
+      if(v && typeof v === 'object' && isFinite(Number(v.u))) out[id] = { u: Number(v.u) || 0, s: String(v.s || '') };
+    });
+    return out;
+  }
+
+  function getSupplierUpdatedAt(){
+    try{
+      var v = Number(localStorage.getItem(SYNC_SUPPLIER_TS_KEY) || 0);
+      return (isFinite(v) && v > 0) ? v : 0;
+    }catch(e){ return 0; }
+  }
+  function touchSupplier(){
+    try{ localStorage.setItem(SYNC_SUPPLIER_TS_KEY, String(Date.now())); }catch(e){}
+  }
+
+  function jobSig(j){
+    var s = [
+      j.site || '', j.equip || '', Number(j.amount) || 0, Number(j.days) || 0, j.halfDay ? '1' : '0',
+      (j.dates || []).join(','), j.startDate || '', j.status || 'none', j.memo || '', j.sample ? '1' : '0'
+    ].join('\u0001');
+    var h = 2166136261;
+    for(var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(36) + ':' + s.length;
+  }
+
+  function cloneJobObj(j){
+    var o = {};
+    Object.keys(j).forEach(function(k){ o[k] = (k === 'dates' && Array.isArray(j[k])) ? j[k].slice() : j[k]; });
+    return o;
+  }
+
+  /* Firestore에 쓰는 일정 문서 — 실제 job 필드와 1:1, FIRESTORE_RULES.txt의 validHyunseoEntry와 일치 */
+  function firestoreEntry(j){
+    var dates = (j.dates || []).slice(0, MAX_DAYS);
+    var half = !!j.halfDay;
+    return {
+      id: j.id,
+      site: String(j.site || '').slice(0, 120) || '현장',
+      equip: String(j.equip || '').slice(0, 60),
+      amount: Math.max(0, Math.min(999999999999, Math.round(Number(j.amount) || 0))),
+      days: dates.length - (half ? 0.5 : 0),
+      halfDay: half,
+      dates: dates,
+      startDate: dates[0],
+      status: STATUS_KEYS.indexOf(j.status) >= 0 ? j.status : 'none',
+      memo: String(j.memo || '').slice(0, 600),
+      sample: false,
+      createdAt: Math.max(0, Math.round(Number(j.createdAt) || Date.now())),
+      updatedAt: Math.max(0, Math.round(Number(j.updatedAt) || Date.now()))
+    };
+  }
+  function firestoreSupplier(ts){
+    var out = {};
+    SUPPLIER_FIELDS.forEach(function(k){ out[k] = String(supplier[k] == null ? '' : supplier[k]).slice(0, 200); });
+    out.updatedAt = Math.max(0, Math.round(Number(ts) || getSupplierUpdatedAt() || Date.now()));
+    return out;
+  }
+  function entryDocRef(id){ return cloud.fs.doc(cloud.db, 'hyunseo', cloud.spaceId, 'entries', id); }
+  function supplierDocRef(){ return cloud.fs.doc(cloud.db, 'hyunseo', cloud.spaceId, 'meta', 'supplier'); }
+
+  function syncStatusLabel(){ return SYNC_STATUS_LABEL[cloud.status] || SYNC_STATUS_LABEL.local; }
+  function syncDotClass(){
+    if(cloud.status === 'connected') return 'on';
+    if(cloud.status === 'syncing' || cloud.status === 'connecting') return 'sync';
+    if(cloud.status === 'offline' || cloud.status === 'local') return 'off';
+    return 'warn';
+  }
+  function setCloudStatus(st, detail){
+    cloud.status = st;
+    if(detail !== undefined) cloud.detail = detail || '';
+    updateSyncSectionDom();
+  }
+  function syncSectionHtml(){
+    var on = !!(cloud.enabled && cloud.spaceId);
+    var sig = on ? ('on|' + cloud.spaceId) : 'off';
+    var label = syncStatusLabel();
+    var h = '<div class="set-title">☁️ 클라우드 동기화</div>' +
+      '<div class="sup-card sync-card" id="cloudSyncInner" data-sig="' + esc(sig) + '">' +
+        '<div class="sync-state-row">' +
+          '<span class="sync-dot ' + syncDotClass() + '" id="syncStatusDot"></span>' +
+          '<b id="syncStatusText">' + esc(label) + '</b>' +
+          (on ? '<span class="sync-space">' + esc(String(cloud.spaceId).slice(0, 6)) + '…</span>' : '') +
+        '</div>' +
+        '<div class="sync-detail" id="syncDetail"' + (cloud.detail ? '' : ' hidden') + '>' + esc(cloud.detail || '') + '</div>' +
+        (on
+          ? '<div class="sync-id-row">' +
+              '<code class="sync-id-code" id="syncSpaceId">' + esc(cloud.spaceId) + '</code>' +
+              '<button type="button" class="ghost-btn small sync-copy-btn" data-act="sync-copy-id">복사</button>' +
+            '</div>' +
+            '<div class="field-note" style="margin-top:8px;">이 20자리 동기화 ID를 알려 주시면 순영이 같은 클라우드 공간에 일정을 바로 넣거나 고칠 수 있어요.</div>' +
+            '<div class="sync-btn-row">' +
+              '<button type="button" class="ghost-btn" data-act="sync-retry">다시 연결</button>' +
+              '<button type="button" class="ghost-btn danger" data-act="sync-disconnect">연결 해제</button>' +
+            '</div>'
+          : '<label class="inv-mini-label" for="syncPassword" style="margin-top:10px;">동기화 비밀번호</label>' +
+            '<input class="input inv-input" id="syncPassword" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="함께 정한 비밀번호" value="' + esc(cloud.pwDraft || '') + '">' +
+            '<button type="button" class="primary-btn small sync-connect-btn" data-act="sync-connect">연결</button>' +
+            '<div class="field-note" style="margin-top:8px;">같은 비밀번호를 넣은 기기끼리 같은 장부를 실시간으로 함께 봐요. 비밀번호는 저장하지 않고, SHA-256 앞 20자리 <b>동기화 ID</b>만 이 기기에 저장해요. 처음 연결하면 이 기기의 기존 공사도 자동으로 올라가요.</div>'
+        ) +
+      '</div>';
+    return h;
+  }
+  function updateSyncSectionDom(){
+    var sec = document.getElementById('cloudSyncSec');
+    if(!sec) return;
+    var on = !!(cloud.enabled && cloud.spaceId);
+    var sig = on ? ('on|' + cloud.spaceId) : 'off';
+    var inner = document.getElementById('cloudSyncInner');
+    if(!inner || inner.getAttribute('data-sig') !== sig){
+      sec.innerHTML = syncSectionHtml();
+      return;
+    }
+    var txt = document.getElementById('syncStatusText');
+    if(txt) txt.textContent = syncStatusLabel();
+    var dot = document.getElementById('syncStatusDot');
+    if(dot) dot.className = 'sync-dot ' + syncDotClass();
+    var det = document.getElementById('syncDetail');
+    if(det){
+      var d = cloud.detail || '';
+      det.textContent = d;
+      det.hidden = !d;
+    }
+  }
+
+  function refreshSupplierInputsDom(){
+    SUPPLIER_FIELDS.forEach(function(k){
+      var els = document.querySelectorAll('[data-sup="' + k + '"]');
+      for(var i = 0; i < els.length; i++){
+        var el = els[i];
+        if(document.activeElement === el) continue;
+        var val = String(supplier[k] == null ? '' : supplier[k]);
+        if(el.value !== val) el.value = val;
+      }
+    });
+    if(sheetCtx && sheetCtx.type === 'invoice' && invoiceState){
+      if(typeof updateInvSupHead === 'function') updateInvSupHead();
+      if(typeof scheduleInvoicePreview === 'function') scheduleInvoicePreview();
+    }
+  }
+
+  function refreshOpenSheetsAfterRemote(){
+    if(!sheetCtx) return;
+    if(sheetCtx.type === 'day' || sheetCtx.type === 'summary') renderSheet(false);
+  }
+
+  function scheduleCloudSync(){
+    if(!cloud.enabled) return;
+    if(cloud.debounce) return;
+    cloud.debounce = setTimeout(function(){
+      cloud.debounce = null;
+      flushLocalChanges();
+    }, 60);
+  }
+
+  function flushLocalChanges(){
+    if(!cloud.enabled) return;
+    var canPush = !!(cloud.ready && cloud.db && cloud.fs && cloud.status !== 'permission' && cloud.status !== 'error');
+    var uploads = [], deletes = [];
+    var localIds = {};
+    state.jobs.forEach(function(j){ localIds[j.id] = true; });
+    var tdirty = false;
+    state.jobs.forEach(function(j){
+      if(j.sample) return;               // 예시 공사는 데모라 클라우드에 올리지 않음
+      var k = cloud.known[j.id];
+      var sig = jobSig(j);
+      if(!k || Number(k.u) !== Number(j.updatedAt) || k.s !== sig){
+        if(!canPush) return;             // 연결 전에는 병합 단계에서 올린다
+        if(cloud.tombstones[j.id]){ delete cloud.tombstones[j.id]; tdirty = true; }
+        uploads.push({ t: 'set', id: j.id, data: firestoreEntry(j) });
+        cloud.known[j.id] = { u: Number(j.updatedAt) || 0, s: sig };
+      }
+    });
+    Object.keys(cloud.known).forEach(function(id){
+      if(localIds[id]) return;
+      cloud.tombstones[id] = Date.now();
+      delete cloud.known[id];
+      tdirty = true;
+      if(canPush) deletes.push({ t: 'del', id: id });
+    });
+    saveSyncKnown();
+    if(tdirty) saveSyncTombstones();
+    if(canPush && (uploads.length || deletes.length)) commitOps(uploads.concat(deletes), 'local');
+  }
+
+  function commitOps(ops, reason){
+    if(!cloud.enabled || !cloud.db || !cloud.fs || !ops || !ops.length) return;
+    if(cloud.status === 'permission' || cloud.status === 'error') return;
+    var chunk = ops.slice(0, 400);
+    var rest = ops.slice(400);
+    cloud.inflight++;
+    if(cloud.status === 'connected') setCloudStatus('syncing', '');
+    var batch = cloud.fs.writeBatch(cloud.db);
+    chunk.forEach(function(op){
+      if(op.t === 'del') batch.delete(entryDocRef(op.id));
+      else batch.set(entryDocRef(op.id), op.data);
+    });
+    batch.commit().then(function(){
+      cloud.inflight = Math.max(0, cloud.inflight - 1);
+      if(cloud.inflight === 0 && cloud.ready && !cloud.fromCache && (cloud.status === 'syncing' || cloud.status === 'offline')) setCloudStatus('connected', '');
+      if(rest.length) commitOps(rest, reason);
+    }).catch(function(err){
+      cloud.inflight = Math.max(0, cloud.inflight - 1);
+      handleCloudError(err);
+    });
+  }
+
+  function handleCloudError(err){
+    var code = (err && err.code) ? String(err.code) : '';
+    var raw = String((err && err.message) || err || '');
+    var low = raw.toLowerCase();
+    if(code === 'permission-denied' || code === 'not-found' || low.indexOf('permission') >= 0 || low.indexOf('insufficient') >= 0 || low.indexOf('access_denied') >= 0){
+      cloud.sdkReady = false;
+      setCloudStatus('permission', 'Firestore 규칙에 hyunseo 블록이 게시됐는지 확인한 뒤 [다시 연결]을 눌러 주세요.');
+      toast('권한 오류 — Firestore 규칙 게시를 확인해 주세요');
+      return;
+    }
+    if(code === 'unavailable' || code === 'deadline-exceeded' || low.indexOf('offline') >= 0 || low.indexOf('network') >= 0 || low.indexOf('failed to fetch') >= 0 || low.indexOf('importing') >= 0 || low.indexOf('dynamically imported') >= 0){
+      cloud.sdkReady = false;
+      setCloudStatus('offline', '인터넷이 연결되면 자동으로 다시 연결해요.');
+      scheduleRetry();
+      return;
+    }
+    cloud.sdkReady = false;
+    setCloudStatus('error', (code ? code + ' — ' : '') + (raw || '알 수 없는 오류'));
+    scheduleRetry();
+  }
+
+  /* 최초 연결 병합: 클라우드가 비면 로컬을 자동 업로드, 양쪽에 있으면 id 기준 updatedAt 최신 우선 */
+  function mergeInitial(remoteMap){
+    var localById = {};
+    var result = [];
+    var known = {};
+    var uploads = [], deletes = [];
+    var adopted = 0, pushed = 0;
+    var tdirty = false;
+
+    state.jobs.forEach(function(j){
+      if(!j.sample) localById[j.id] = j;
+    });
+
+    state.jobs.forEach(function(j){
+      if(j.sample){ result.push(j); return; }
+      var r = remoteMap[j.id];
+      if(cloud.tombstones[j.id]){ delete cloud.tombstones[j.id]; tdirty = true; }
+      if(!r){
+        uploads.push({ t: 'set', id: j.id, data: firestoreEntry(j) });
+        known[j.id] = { u: Number(j.updatedAt) || 0, s: jobSig(j) };
+        pushed++;
+        result.push(j);
+        return;
+      }
+      var lu = Number(j.updatedAt) || 0, ru = Number(r.updatedAt) || 0;
+      if(ru > lu){
+        result.push(cloneJobObj(r));
+        known[j.id] = { u: ru, s: jobSig(r) };
+        adopted++;
+      } else if(lu > ru || jobSig(r) !== jobSig(j)){
+        uploads.push({ t: 'set', id: j.id, data: firestoreEntry(j) });
+        known[j.id] = { u: lu, s: jobSig(j) };
+        pushed++;
+        result.push(j);
+      } else {
+        known[j.id] = { u: lu, s: jobSig(j) };
+        result.push(j);
+      }
+    });
+
+    Object.keys(remoteMap).forEach(function(id){
+      if(localById[id]) return;
+      var r = remoteMap[id];
+      var t = Number(cloud.tombstones[id] || 0);
+      if(t && Number(r.updatedAt) <= t){
+        deletes.push({ t: 'del', id: id });
+        return;
+      }
+      if(t){ delete cloud.tombstones[id]; tdirty = true; }
+      result.push(cloneJobObj(r));
+      known[id] = { u: Number(r.updatedAt) || 0, s: jobSig(r) };
+      adopted++;
+    });
+
+    cloud.applying = true;
+    state.jobs = result;
+    cloud.applying = false;
+
+    cloud.known = known;
+    cloud.remote = remoteMap;
+    cloud.ready = true;
+    cloud.fromCache = false;
+    saveSyncKnown();
+    if(tdirty) saveSyncTombstones();
+    if(adopted > 0){
+      cloud.applying = true;
+      persist();
+      cloud.applying = false;
+      renderAll();
+      refreshOpenSheetsAfterRemote();
+    }
+    setCloudStatus('connected', '');
+    if(uploads.length || deletes.length) commitOps(uploads.concat(deletes), 'merge');
+  }
+
+  /* 연결 후 실시간 스냅샷 반영: 추가/수정/삭제를 id·updatedAt 기준으로 로컬에 반영 */
+  function applyRemoteDiff(remoteMap){
+    var prev = cloud.remote || {};
+    var localById = {};
+    state.jobs.forEach(function(j){ if(!j.sample) localById[j.id] = j; });
+    var newRemote = {};
+    var uploads = [], deletes = [];
+    var changedLocal = false;
+    var tdirty = false;
+
+    Object.keys(remoteMap).forEach(function(id){
+      var r = remoteMap[id];
+      newRemote[id] = r;
+      var p = prev[id];
+      var local = localById[id];
+      var rsig = jobSig(r);
+      var ru = Number(r.updatedAt) || 0;
+
+      if(p && Number(p.updatedAt) === ru && jobSig(p) === rsig){
+        cloud.known[id] = { u: ru, s: rsig };
+        return;
+      }
+      if(!local){
+        var t = Number(cloud.tombstones[id] || 0);
+        if(t && ru <= t){
+          deletes.push({ t: 'del', id: id });
+          return;
+        }
+        if(t){ delete cloud.tombstones[id]; tdirty = true; }
+        var addR = cloneJobObj(r);
+        state.jobs.push(addR);
+        localById[id] = addR;
+        cloud.known[id] = { u: ru, s: rsig };
+        changedLocal = true;
+        return;
+      }
+      var lu = Number(local.updatedAt) || 0;
+      if(ru > lu){
+        var idx = state.jobs.indexOf(local);
+        var copyR = cloneJobObj(r);
+        if(idx >= 0) state.jobs[idx] = copyR; else state.jobs.push(copyR);
+        localById[id] = copyR;
+        cloud.known[id] = { u: ru, s: rsig };
+        changedLocal = true;
+      } else if(lu > ru || jobSig(local) !== rsig){
+        uploads.push({ t: 'set', id: id, data: firestoreEntry(local) });
+        cloud.known[id] = { u: lu, s: jobSig(local) };
+      } else {
+        cloud.known[id] = { u: lu, s: jobSig(local) };
+      }
+    });
+
+    Object.keys(prev).forEach(function(id){
+      if(remoteMap[id]) return;
+      var local = localById[id];
+      if(!local) return;
+      var lu = Number(local.updatedAt) || 0;
+      var pu = Number(prev[id].updatedAt) || 0;
+      if(lu > pu){
+        uploads.push({ t: 'set', id: id, data: firestoreEntry(local) });
+        cloud.known[id] = { u: lu, s: jobSig(local) };
+      } else {
+        state.jobs = state.jobs.filter(function(j){ return j.id !== id; });
+        delete localById[id];
+        delete cloud.known[id];
+        changedLocal = true;
+      }
+    });
+
+    cloud.remote = newRemote;
+    saveSyncKnown();
+    if(tdirty) saveSyncTombstones();
+    if(changedLocal){
+      cloud.applying = true;
+      persist();
+      cloud.applying = false;
+      renderAll();
+      refreshOpenSheetsAfterRemote();
+    }
+    if(uploads.length || deletes.length) commitOps(uploads.concat(deletes), 'remote');
+  }
+
+  function handleEntriesSnap(snap){
+    var meta = snap.metadata || {};
+    if(meta.fromCache){
+      // 로컬에 막 저장한 내용이 아직 서버 확인 전인 캐시 스냅샷이면 상태를 바꾸지 않고 서버 응답을 기다린다
+      if(meta.hasPendingWrites) return;
+      cloud.fromCache = true;
+      if(cloud.status !== 'permission' && cloud.status !== 'error'){
+        setCloudStatus('offline', cloud.ready ? '인터넷이 연결되면 자동으로 다시 동기화돼요.' : '서버에 연결되는 중이에요…');
+      }
+      return;
+    }
+    var remoteMap = {};
+    snap.forEach(function(doc){
+      var raw = doc.data() || {};
+      var obj = {};
+      Object.keys(raw).forEach(function(k){ obj[k] = raw[k]; });
+      if(!obj.id) obj.id = doc.id;
+      var j = normalizeJob(obj);
+      if(j) remoteMap[j.id] = j;
+    });
+    cloud.fromCache = false;
+    if(!cloud.ready){
+      mergeInitial(remoteMap);
+      return;
+    }
+    applyRemoteDiff(remoteMap);
+    if(cloud.status !== 'permission' && cloud.status !== 'error'){
+      if(cloud.inflight > 0) setCloudStatus('syncing', '');
+      else setCloudStatus('connected', '');
+    }
+  }
+
+  function handleSupplierSnap(snap){
+    var meta = snap.metadata || {};
+    if(meta.fromCache) return;
+    var data = snap.exists() ? (snap.data() || {}) : null;
+    function localAny(){
+      for(var i = 0; i < SUPPLIER_FIELDS.length; i++){
+        if(String(supplier[SUPPLIER_FIELDS[i]] || '').trim()) return true;
+      }
+      return false;
+    }
+    function adoptRemote(dataObj, ru){
+      SUPPLIER_FIELDS.forEach(function(k){
+        supplier[k] = (typeof dataObj[k] === 'string') ? dataObj[k].slice(0, 200) : '';
+      });
+      try{ localStorage.setItem(SUPPLIER_KEY, JSON.stringify(supplier)); }catch(e){}
+      try{ localStorage.setItem(SYNC_SUPPLIER_TS_KEY, String(ru)); }catch(e){}
+      refreshSupplierInputsDom();
+    }
+    if(!cloud.supplierReady){
+      cloud.supplierReady = true;
+      if(!data){
+        if(localAny()) pushSupplierNow();
+        return;
+      }
+      var ru0 = Number(data.updatedAt) || 0;
+      var lu0 = getSupplierUpdatedAt();
+      if(ru0 > lu0) adoptRemote(data, ru0);
+      else if(localAny()) pushSupplierNow();
+      return;
+    }
+    if(!data) return;
+    var ru = Number(data.updatedAt) || 0;
+    var lu = getSupplierUpdatedAt();
+    if(ru > lu){
+      var changed = false;
+      SUPPLIER_FIELDS.forEach(function(k){
+        var val = (typeof data[k] === 'string') ? data[k].slice(0, 200) : '';
+        if(String(supplier[k] || '') !== val) changed = true;
+      });
+      if(changed) adoptRemote(data, ru);
+    }
+  }
+
+  function scheduleSupplierPush(){
+    if(!cloud.enabled || !cloud.db || !cloud.supplierReady) return;
+    if(cloud.supplierTimer) clearTimeout(cloud.supplierTimer);
+    cloud.supplierTimer = setTimeout(function(){
+      cloud.supplierTimer = null;
+      pushSupplierNow();
+    }, 700);
+  }
+  function pushSupplierNow(){
+    if(!cloud.enabled || !cloud.db || !cloud.fs || !cloud.supplierReady) return;
+    if(cloud.status === 'permission' || cloud.status === 'error') return;
+    var ts = getSupplierUpdatedAt();
+    if(!ts){ ts = Date.now(); lsSetRaw(SYNC_SUPPLIER_TS_KEY, String(ts)); }
+    var data = firestoreSupplier(ts);
+    cloud.inflight++;
+    if(cloud.status === 'connected') setCloudStatus('syncing', '');
+    cloud.fs.setDoc(supplierDocRef(), data).then(function(){
+      cloud.inflight = Math.max(0, cloud.inflight - 1);
+      if(cloud.inflight === 0 && cloud.ready && !cloud.fromCache && (cloud.status === 'syncing' || cloud.status === 'offline')) setCloudStatus('connected', '');
+    }).catch(function(err){
+      cloud.inflight = Math.max(0, cloud.inflight - 1);
+      handleCloudError(err);
+    });
+  }
+
+  function scheduleRetry(){
+    if(!cloud.enabled) return;
+    if(cloud.retryTimer) return;
+    cloud.retryTimer = setTimeout(function(){
+      cloud.retryTimer = null;
+      if(cloud.enabled && !cloud.sdkReady && (cloud.status === 'offline' || cloud.status === 'error')) startCloud(cloud.spaceId);
+    }, 15000);
+  }
+
+  function stopCloud(silent){
+    cloud.unsubs.forEach(function(u){ try{ u(); }catch(e){} });
+    cloud.unsubs = [];
+    if(cloud.debounce){ clearTimeout(cloud.debounce); cloud.debounce = null; }
+    if(cloud.retryTimer){ clearTimeout(cloud.retryTimer); cloud.retryTimer = null; }
+    if(cloud.supplierTimer){ clearTimeout(cloud.supplierTimer); cloud.supplierTimer = null; }
+    cloud.db = null;
+    cloud.fs = null;
+    cloud.enabled = false;
+    cloud.ready = false;
+    cloud.supplierReady = false;
+    cloud.sdkReady = false;
+    cloud.inflight = 0;
+    cloud.fromCache = false;
+    if(!silent){
+      cloud.status = 'local';
+      cloud.detail = '';
+      cloud.spaceId = '';
+    }
+  }
+
+  function startCloud(spaceId){
+    if(!FB_CONFIG || !spaceId) return;
+    stopCloud(true);
+    cloud.enabled = true;
+    cloud.spaceId = spaceId;
+    cloud.status = 'connecting';
+    cloud.detail = '';
+    cloud.ready = false;
+    cloud.supplierReady = false;
+    cloud.sdkReady = false;
+    cloud.fromCache = false;
+    cloud.remote = {};
+    cloud.inflight = 0;
+    cloud.known = pruneKnown(lsGetJson(SYNC_KNOWN_KEY, {}));
+    cloud.tombstones = pruneTombstones(lsGetJson(SYNC_TOMB_KEY, {}));
+    saveSyncKnown();
+    saveSyncTombstones();
+    updateSyncSectionDom();
+    Promise.all([
+      dynamicImport(FIREBASE_SDK + 'firebase-app.js'),
+      dynamicImport(FIREBASE_SDK + 'firebase-firestore.js')
+    ]).then(function(mods){
+      if(!cloud.enabled || cloud.spaceId !== spaceId) return;
+      var appMod = mods[0], fsMod = mods[1];
+      cloud.fs = fsMod;
+      if(!cloud.app) cloud.app = appMod.initializeApp(FB_CONFIG);
+      cloud.db = fsMod.getFirestore(cloud.app);
+      var opts = { includeMetadataChanges: true };
+      cloud.unsubs.push(fsMod.onSnapshot(
+        fsMod.collection(cloud.db, 'hyunseo', spaceId, 'entries'),
+        opts,
+        handleEntriesSnap,
+        handleCloudError
+      ));
+      cloud.unsubs.push(fsMod.onSnapshot(
+        supplierDocRef(),
+        opts,
+        handleSupplierSnap,
+        handleCloudError
+      ));
+      cloud.sdkReady = true;
+    }).catch(function(err){
+      handleCloudError(err);
+    });
+  }
+
+  function connectCloud(pw){
+    pw = String(pw == null ? '' : pw);
+    if(pw.length < 4){ toast('동기화 비밀번호를 4자 이상 입력해 주세요'); return; }
+    if(!FB_CONFIG){ toast('config.js의 Firebase 설정이 없어 동기화를 켤 수 없어요'); return; }
+    var sid = syncSpaceIdFromPassword(pw);
+    lsSetRaw(SYNC_SPACE_KEY, sid);
+    cloud.pwDraft = '';
+    var inp = document.getElementById('syncPassword');
+    if(inp) inp.value = '';
+    startCloud(sid);
+    toast('클라우드 동기화를 시작하고 있어요…');
+  }
+
+  function disconnectCloud(){
+    stopCloud(true);
+    cloud.spaceId = '';
+    cloud.status = 'local';
+    cloud.detail = '';
+    cloud.remote = {};
+    cloud.known = {};
+    cloud.tombstones = {};
+    try{ localStorage.removeItem(SYNC_SPACE_KEY); }catch(e){}
+    try{ localStorage.removeItem(SYNC_KNOWN_KEY); }catch(e){}
+    try{ localStorage.removeItem(SYNC_TOMB_KEY); }catch(e){}
+    updateSyncSectionDom();
+    toast('클라우드 동기화를 해제했어요. 이 기기의 공사 데이터는 그대로 남아 있어요.');
+  }
+
+  function restartCloud(){
+    if(!cloud.spaceId) return;
+    var sid = cloud.spaceId;
+    startCloud(sid);
+    toast('클라우드에 다시 연결하고 있어요…');
+  }
+
+  function copySyncId(){
+    var txt = cloud.spaceId || '';
+    if(!txt) return;
+    function fallback(){
+      try{
+        var ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-1000px';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, txt.length);
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        toast(ok ? '동기화 ID를 복사했어요' : '복사하지 못했어요. 길게 눌러 직접 복사해 주세요');
+      }catch(e){ toast('복사하지 못했어요. 길게 눌러 직접 복사해 주세요'); }
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ toast('동기화 ID를 복사했어요'); }, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function initCloud(){
+    var sid = '';
+    try{ sid = localStorage.getItem(SYNC_SPACE_KEY) || ''; }catch(e){}
+    sid = String(sid || '').trim().toLowerCase();
+    if(FB_CONFIG && /^[0-9a-f]{20}$/.test(sid)){
+      startCloud(sid);
+    } else {
+      cloud.status = 'local';
+    }
+    window.addEventListener('online', function(){
+      if(cloud.enabled && !cloud.sdkReady && (cloud.status === 'offline' || cloud.status === 'error')) startCloud(cloud.spaceId);
+    });
+    document.addEventListener('visibilitychange', function(){
+      if(!document.hidden && cloud.enabled && !cloud.sdkReady && (cloud.status === 'offline' || cloud.status === 'error')) startCloud(cloud.spaceId);
+    });
   }
 
   /* =========================================================
@@ -3740,6 +4583,14 @@
       }
       case 'csv-month': exportCSV('month'); break;
       case 'csv-all': exportCSV('all'); break;
+      case 'sync-connect': {
+        var pwInp = document.getElementById('syncPassword');
+        connectCloud(pwInp ? pwInp.value : (cloud.pwDraft || ''));
+        break;
+      }
+      case 'sync-disconnect': disconnectCloud(); break;
+      case 'sync-retry': restartCloud(); break;
+      case 'sync-copy-id': copySyncId(); break;
       case 'clear-examples': askClearExamples(); break;
       case 'clear-all': askClearAll(); break;
       case 'confirm-cancel': closeConfirm(); break;
@@ -3993,6 +4844,7 @@
     if(!t || t.nodeType !== 1) return;
 
     if(t.id === 'searchInput'){ onSearchInput(e); return; }
+    if(t.id === 'syncPassword'){ cloud.pwDraft = String(t.value || ''); return; }
 
     if(t.dataset && t.dataset.sup){
       var supKey = t.dataset.sup;
@@ -4111,8 +4963,13 @@
   }
 
   function onDocKeydown(e){
-    if(e.key !== 'Enter' && e.key !== ' ') return;
     var t = e.target;
+    if(e.key === 'Enter' && t && t.nodeType === 1 && t.id === 'syncPassword'){
+      e.preventDefault();
+      connectCloud(t.value);
+      return;
+    }
+    if(e.key !== 'Enter' && e.key !== ' ') return;
     if(t && t.nodeType === 1 && t.classList && t.classList.contains('cell')){
       e.preventDefault();
       openDay(t.dataset.date);
@@ -4129,6 +4986,7 @@
     document.addEventListener('keydown', onDocKeydown);
     renderAll();
     initCalendarSwipe();
+    initCloud();
   }
 
   if(document.readyState === 'loading'){

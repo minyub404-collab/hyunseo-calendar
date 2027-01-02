@@ -1,0 +1,240 @@
+══════════════════════════════════════════════════════════════════════
+ 현서중기 달력 장부 v16 + MYS가계부 v19 — 통합 Firestore 보안 규칙 (rules_version '2')
+══════════════════════════════════════════════════════════════════════
+
+■ 이 파일은 두 앱이 같은 Firebase 프로젝트(family-ledger-a3fa5)를 쓰기 위한 통합 규칙입니다.
+  · 이 파일 하나를 Firestore Database → 규칙(Rules) 탭에 그대로 붙여넣고 '게시'하면
+    ① MYS가계부의 ledgers/{householdId}/... 규칙(기존과 100% 동일 — 한 글자도 바꾸지 않음)
+    ② 현서중기 달력 장부 v16의 hyunseo/{spaceId}/... 규칙(새로 추가)
+    이 함께 적용됩니다.
+  · 한쪽만 게시하면 다른 앱이 permission-denied가 되니, 반드시 이 파일 전체를 게시하세요.
+
+■ v16(현서중기)에서 새로 추가된 것
+  · 경로: hyunseo/{spaceId}/entries/{entryId}  ← 공사(job) 1건 = 문서 1개
+          hyunseo/{spaceId}/meta/supplier      ← 거래명세서 공급자 정보
+  · spaceId는 현서중기 앱 ⚙ 설정 → ☁️ 클라우드 동기화에서 정한 비밀번호의
+    SHA-256 해시 앞 20자리(16진수 20자, isHid(spaceId) 재사용)입니다.
+  · 예시 공사(sample:true)는 클라우드에 올라가지 않습니다.
+  · 기존 ledgers/ 규칙·함수(isHid, validTx, validStatement, validConfirm, validSettings)는
+    아래 규칙 본문에 MYS가계부 v19와 한 글자도 다르지 않게 그대로 들어 있습니다.
+
+■ 적용 방법
+  1. Firebase 콘솔 → 프로젝트 family-ledger-a3fa5 → 왼쪽 메뉴 Build → Firestore Database
+  2. 규칙(Rules) 탭
+  3. 아래 '─── 아래부터 규칙 본문 ───' 다음 줄부터 끝의 규칙 본문 전체를 그대로 복사해 붙여넣기
+  4. 게시(Publish)
+  5. 현서중기 앱 ⚙ 설정 → ☁️ 클라우드 동기화 → [연결] 뒤 상태가
+     '실시간 연결됨'인지 확인. '권한 오류 - 규칙 게시 확인 필요'가 보이면
+     게시가 안 된 것이므로 [다시 연결]을 눌러 다시 확인하세요.
+
+■ 참고
+  · 두 앱 모두 Firebase Authentication을 쓰지 않습니다(비밀번호를 몰라도
+    80비트 16진수 ID를 추측할 수 없어 다른 공간에는 접근할 수 없게 하는 방식).
+  · 현서중기 앱의 기기 저장소에는 동기화 ID(20자)만 저장되고 비밀번호 평문은 저장되지 않습니다.
+
+──────────────────────────────────────────────────────────────────────
+ 아래부터 규칙 본문 (여기부터 끝까지 그대로 복사해서 붙여넣기)
+──────────────────────────────────────────────────────────────────────
+
+rules_version = '2'; 로 시작하는 규칙 본문 전체)를 그대로 복사해 붙여넣기
+  5. 게시(Publish) → 앱을 다시 열면 ⚙ 설정 → 공유·백업에
+     '실시간 동기화 연결됨 · family-ledger-a3fa5'가 표시됩니다.
+
+■ 이 규칙이 지키는 것
+  · 가족 비밀번호(앱 첫 화면에서 부부가 정함)의 SHA-256 해시 앞 20자리가
+    가정 ID(householdId)가 되고, Firestore 장부 주소가 됩니다.
+        ledgers/{householdId}/entries/{txId}        ← 거래 줄 (날짜·계좌·상호·금액·분류)
+        ledgers/{householdId}/statements/{month|accountId} ← 월·계좌 기준 총액(명세서 총액)
+        ledgers/{householdId}/confirms/{month}      ← 부부 공동 결산 확인 시각
+        ledgers/{householdId}/meta/settings         ← 계좌·카드 목록, 하나은행 실적 목표
+  · 가정 ID는 20자리 16진수(0-9, a-f)만 허용합니다. 가족 비밀번호를 모르면
+    이 80비트 값을 추측할 수 없어 다른 가정의 경로에는 접근할 수 없습니다.
+    (가족 비밀번호 원문과 Gemini API 키는 Firestore에 저장되지 않습니다.
+     Gemini 키는 각 기기의 브라우저 localStorage에만 있습니다.)
+  · 두 기기(MY님·YS님)에 같은 가족 비밀번호를 넣으면 같은 가정 ID가 나와
+    같은 장부를 실시간으로 함께 봅니다. 앱 ⚙ 설정 → 공유·백업에서
+    '가정 ID'를 확인·복사할 수 있으니 두 기기의 가정 ID가 같은지 확인하세요.
+  · 가족 비밀번호는 8자 이상의 영문·숫자·기호 조합(또는 긴 문장)으로 정하세요.
+    비밀번호가 새면 앱에서 새 비밀번호로 바꾸면 가정 ID도 새로 바뀌어
+    기존 경로는 아무도 쓰지 못하게 됩니다.
+    (바꾸기 전에 설정 → JSON 백업 → 새 비밀번호로 입장 → JSON 복원)
+
+■ 참고
+  · 앱은 Firebase Authentication을 쓰지 않습니다(화면 잠금은 가족 비밀번호).
+  · '전체 초기화'는 entries·statements·confirms 문서 삭제 + meta/settings를
+    기본 계좌 목록·hanaTarget=0으로 덮어쓰므로 아래 규칙으로 동작합니다.
+  · update는 setDoc(..., {merge:true})로 문서를 다시 쓰므로
+    request.resource.data(합친 뒤의 문서 전체)를 검사합니다.
+    · entries는 항상 모든 필수 필드가 들어 있습니다.
+    · meta/settings는 {accounts}만, {hanaTarget}만 따로 merge 저장될 수 있어
+      두 필드 모두 '있을 때만' 형식을 검사합니다.
+    · confirms는 sample 필드가 빠질 수 있어(일반 확인 저장) 있을 때만 검사합니다.
+  · 특정 가정 ID 하나만 허용하도록 더 좁히고 싶다면(선택 사항), 아래 규칙의
+    isHid(hid) 함수를  return hid == '내_가정_ID_20자리';  로 바꿔 게시하면 됩니다.
+    (내 가정 ID: 앱 ⚙ 설정 → 공유·백업의 '가정 ID' 복사 버튼)
+
+──────────────────────────────────────────────────────────────────────
+ 아래부터 규칙 본문 (여기부터 끝까지 그대로 복사해서 붙여넣기)
+──────────────────────────────────────────────────────────────────────
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ① 가정 ID: 가족 비밀번호 SHA-256 해시의 앞 20자리 (16진수 20자)
+    function isHid(hid) {
+      return hid.matches('^[0-9a-f]{20}$');
+    }
+
+    function isInt(v) { return v is int; }
+    function isBool(v) { return v is bool; }
+
+    // ② 거래 줄 문서 형식 검증 — app.js firestoreTx()가 쓰는 필드와 100% 일치
+    function validTx(d) {
+      return d.keys().hasOnly(['date', 'accountId', 'merchant', 'amount', 'cls', 'isCancel',
+                               'isTransfer', 'who', 'note', 'sample', 'createdAt', 'updatedAt', 'billingMonth', 'category'])
+        && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (!d.keys().hasAny(['billingMonth']) || (d.billingMonth is string && d.billingMonth.matches('^[0-9]{4}-[0-9]{2}$')))
+        && (!d.keys().hasAny(['category']) || (d.category is string && d.category.size() > 0 && d.category.size() <= 24))
+        && d.accountId is string && d.accountId.size() > 0 && d.accountId.size() <= 40
+        && d.merchant is string && d.merchant.size() > 0 && d.merchant.size() <= 60
+        && isInt(d.amount) && d.amount > 0 && d.amount <= 999999999999
+        && (d.cls == 'living' || d.cls == 'fixed' || d.cls == 'business' || d.cls == 'transfer' || d.cls == 'special')
+        && isBool(d.isCancel) && isBool(d.isTransfer)
+        && (d.who == 'my' || d.who == 'wife')
+        && d.note is string && d.note.size() <= 80
+        && isBool(d.sample)
+        && isInt(d.createdAt) && isInt(d.updatedAt);
+    }
+
+    // ③ 월·계좌 기준 총액 문서 형식 검증
+    function validStatement(d) {
+      return d.keys().hasOnly(['month', 'accountId', 'total', 'updatedAt', 'sample'])
+        && d.month is string && d.month.matches('^[0-9]{4}-[0-9]{2}$')
+        && d.accountId is string && d.accountId.size() > 0 && d.accountId.size() <= 40
+        && isInt(d.total) && d.total > 0 && d.total <= 999999999999
+        && isInt(d.updatedAt)
+        && isBool(d.sample);
+    }
+
+    // ④ 부부 결산 확인 문서 형식 검증 — sample은 있을 때만 bool
+    function validConfirm(d) {
+      return d.keys().hasOnly(['month', 'myAt', 'wifeAt', 'updatedAt', 'sample'])
+        && d.month is string && d.month.matches('^[0-9]{4}-[0-9]{2}$')
+        && isInt(d.myAt) && d.myAt >= 0
+        && isInt(d.wifeAt) && d.wifeAt >= 0
+        && isInt(d.updatedAt)
+        && (!d.keys().hasAny(['sample']) || d.sample is bool);
+    }
+
+    // ⑤ 설정 문서(계좌·카드 목록, 하나은행 실적 목표) 형식 검증
+    //    {accounts}만 또는 {hanaTarget}만 merge 저장될 수 있으므로 각각 '있을 때만' 검사
+    function validSettings(d) {
+      return d.keys().hasOnly(['accounts', 'hanaTarget', 'updatedAt'])
+        && d.keys().hasAny(['accounts', 'hanaTarget'])
+        && (!d.keys().hasAny(['accounts']) || (d.accounts is list && d.accounts.size() <= 30))
+        && (!d.keys().hasAny(['hanaTarget']) || (isInt(d.hanaTarget) && d.hanaTarget >= 0 && d.hanaTarget <= 999999999999))
+        && isInt(d.updatedAt);
+    }
+
+    match /ledgers/{householdId} {
+      // 문서 본체는 사용하지 않습니다(하위 컬렉션만 사용).
+      allow read, write: if false;
+
+      match /entries/{entryId} {
+        allow read:   if isHid(householdId);
+        allow create: if isHid(householdId) && validTx(request.resource.data);
+        allow update: if isHid(householdId) && validTx(request.resource.data);
+        allow delete: if isHid(householdId);
+      }
+
+      match /statements/{stmtId} {
+        allow read:   if isHid(householdId);
+        allow create: if isHid(householdId) && validStatement(request.resource.data);
+        allow update: if isHid(householdId) && validStatement(request.resource.data);
+        allow delete: if isHid(householdId);
+      }
+
+      match /confirms/{month} {
+        allow read:   if isHid(householdId);
+        allow create: if isHid(householdId) && validConfirm(request.resource.data);
+        allow update: if isHid(householdId) && validConfirm(request.resource.data);
+        allow delete: if isHid(householdId);
+      }
+
+      match /meta/{docId} {
+        allow read:  if isHid(householdId) && docId == 'settings';
+        allow write: if isHid(householdId) && docId == 'settings' && validSettings(request.resource.data);
+      }
+    }
+
+    // ⑥ 나머지 경로는 모두 금지
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ⑦ 현서중기 달력 장부 v16 — 실시간 클라우드 동기화 전용 경로
+    //    기존 ledgers/{householdId} 규칙과 경로·문서가 완전히 분리되어 있습니다.
+    //      hyunseo/{spaceId}/entries/{entryId}   ← 공사(job) 1건 = 문서 1개
+    //      hyunseo/{spaceId}/meta/supplier       ← 거래명세서 공급자 정보
+    //    spaceId = 동기화 비밀번호 SHA-256 해시의 앞 20자리(16진수 20자, isHid 재사용).
+    match /hyunseo/{spaceId} {
+      // 문서 본체는 사용하지 않습니다(하위 컬렉션만 사용).
+      allow read, write: if false;
+
+      // 공사(job) 문서 형식 — index.html firestoreEntry()가 쓰는 필드와 100% 일치
+      function validHyunseoEntry(d) {
+        return d.keys().hasOnly(['id', 'site', 'equip', 'amount', 'days', 'halfDay', 'dates',
+                                 'startDate', 'status', 'memo', 'sample', 'createdAt', 'updatedAt'])
+          && d.id is string && d.id.matches('^[A-Za-z0-9_-]{1,64}$')
+          && d.site is string && d.site.size() > 0 && d.site.size() <= 120
+          && d.equip is string && d.equip.size() <= 60
+          && isInt(d.amount) && d.amount >= 0 && d.amount <= 999999999999
+          && d.halfDay is bool
+          && d.dates is list && d.dates.size() >= 1 && d.dates.size() <= 60
+          && d.startDate is string && d.startDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && (d.days is int || d.days is float) && d.days > 0 && d.days <= 60
+          && (d.halfDay == true ? d.days == d.dates.size() - 0.5 : d.days == d.dates.size())
+          && (d.status == 'none' || d.status == 'issued' || d.status == 'paid')
+          && d.memo is string && d.memo.size() <= 600
+          && d.sample is bool
+          && isInt(d.createdAt) && d.createdAt >= 0 && d.createdAt <= 9999999999999
+          && isInt(d.updatedAt) && d.updatedAt >= 0 && d.updatedAt <= 9999999999999;
+      }
+
+      // 공급자 정보(거래명세서) 문서 형식 — index.html firestoreSupplier()와 일치
+      function validHyunseoSupplier(d) {
+        return d.keys().hasOnly(['shop', 'owner', 'regNo', 'addr', 'bizType', 'bizItem',
+                                 'phone', 'lastParty', 'updatedAt'])
+          && d.shop is string && d.shop.size() <= 200
+          && d.owner is string && d.owner.size() <= 200
+          && d.regNo is string && d.regNo.size() <= 200
+          && d.addr is string && d.addr.size() <= 200
+          && d.bizType is string && d.bizType.size() <= 200
+          && d.bizItem is string && d.bizItem.size() <= 200
+          && d.phone is string && d.phone.size() <= 200
+          && d.lastParty is string && d.lastParty.size() <= 200
+          && isInt(d.updatedAt) && d.updatedAt >= 0 && d.updatedAt <= 9999999999999;
+      }
+
+      match /entries/{entryId} {
+        allow read:   if isHid(spaceId);
+        allow create: if isHid(spaceId) && entryId.matches('^[A-Za-z0-9_-]{1,64}$') && validHyunseoEntry(request.resource.data);
+        allow update: if isHid(spaceId) && entryId.matches('^[A-Za-z0-9_-]{1,64}$') && validHyunseoEntry(request.resource.data);
+        allow delete: if isHid(spaceId) && entryId.matches('^[A-Za-z0-9_-]{1,64}$');
+      }
+
+      match /meta/{docId} {
+        allow read:  if isHid(spaceId) && docId == 'supplier';
+        allow write: if isHid(spaceId) && docId == 'supplier' && validHyunseoSupplier(request.resource.data);
+      }
+    }
+  }
+}
+
+══════════════════════════════════════════════════════════════════════
+ 규칙 게시가 끝났는지 확인
+  · MYS가계부 ⚙ 설정 → 공유·백업 상태 줄이 '실시간 동기화 연결됨'인지 봅니다.
+  · 현서중기 달력 ⚙ 설정 → ☁️ 클라우드 동기화 상태가 '실시간 연결됨'인지 봅니다.
+  · 게시 직후에도 오류가 보이면 잠시 뒤 앱에서 [다시 연결]을 눌러 보세요.
+══════════════════════════════════════════════════════════════════════

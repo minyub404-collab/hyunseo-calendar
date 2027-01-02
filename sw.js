@@ -1,17 +1,22 @@
 /* 현서중기 달력 장부 — 오프라인 캐시 Service Worker
  * 전략: 같은 origin GET 요청은 network-first(온라인이면 항상 최신 응답 + 캐시 갱신),
  *       네트워크 실패 시 캐시 폴백. 내비게이션 실패 시 ./index.html 폴백.
- * 데이터는 localStorage에만 있으므로 이 파일은 정적 자산만 다룹니다.
+ * 데이터는 localStorage + (v16부터) Firebase Firestore 실시간 동기화에 있습니다.
+ * v16: config.js 추가(PRECACHE), 캐시 hyunseo-calendar-v16.
+ *      Firebase SDK(gstatic)·Firestore(googleapis) 요청은 다른 origin이라 이 파일이
+ *      가로채지 않고 브라우저 기본 처리(네트워크 패스스루)로 둡니다 —
+ *      CDN 요청이 실패해도 앱은 로컬 전용 모드로 계속 동작합니다.
  */
-const CACHE_NAME = 'hyunseo-calendar-v15';
+const CACHE_NAME = 'hyunseo-calendar-v16';
 const PRECACHE_URLS = [
   './',
   './index.html',
+  './config.js?v=16',
   './manifest.json',
-  './icon-180.png?v=15',
-  './icon-192.png?v=15',
-  './icon-512.png?v=15',
-  './icon-1024.png?v=15'
+  './icon-180.png?v=16',
+  './icon-192.png?v=16',
+  './icon-512.png?v=16',
+  './icon-1024.png?v=16'
 ];
 
 self.addEventListener('install', (event) => {
@@ -81,6 +86,8 @@ self.addEventListener('fetch', (event) => {
   } catch (e) {
     return;
   }
+  // v16: Firebase SDK(gstatic) / Firestore(googleapis) 등 다른 origin 요청은
+  // 캐시하지 않고 네트워크 패스스루 — 실패해도 앱이 죽지 않고 로컬 모드로 계속 동작.
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(networkFirst(request));
